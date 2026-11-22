@@ -414,6 +414,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
     @objc func focusSearch(_ sender: Any?) { pane.focusSearch() }
     @objc func switchPane(_ sender: Any?) { workspace.switchPane() }
 
+    /// Alt+F2: drive menu over the active pane; the choice opens in its current tab.
+    @objc func showDriveMenu(_ sender: Any?) {
+        let url = pane.tab.url
+        let volume = url.isRemote ? nil : (try? url.resourceValues(forKeys: [.volumeURLKey]))?.volume
+        let (menu, selected) = sidebar.driveMenu(current: volume)
+        MenuSymbol.showAll(in: menu)
+        let view = pane.view
+        menu.popUp(positioning: selected, at: NSPoint(x: view.bounds.midX - 120, y: view.bounds.midY), in: view)
+    }
+
     // Dosya işlemleri (Düzen ve Dosya menüleri)
     @objc func cut(_ sender: Any?) { pane.copySelection(cut: true) }
     @objc func copy(_ sender: Any?) { pane.copySelection(cut: false) }

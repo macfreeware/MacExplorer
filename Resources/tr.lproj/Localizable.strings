@@ -97,6 +97,7 @@
 "Disk boyutu:" = "Disk boyutu:";
 "Diğer Panel" = "Diğer Panel";
 "Diğer panele geç" = "Diğer panele geç";
+"Sürücü seç (etkin panel)" = "Sürücü seç (etkin panel)";
 "Diğer panele kopyala" = "Diğer panele kopyala";
 "Diğer Panele Kopyala" = "Diğer Panele Kopyala";
 "Diğer panele taşı" = "Diğer panele taşı";
@@ -326,6 +327,7 @@
 "Sunucular" = "Sunucular";
 "Sunucuya Bağlan" = "Sunucuya Bağlan";
 "Sunucuya Bağlan…" = "Sunucuya Bağlan…";
+"Sürücü Seç…" = "Sürücü Seç…";
 "Sunucuya bağlı değil." = "Sunucuya bağlı değil.";
 "Sunucuya ulaşılamıyor. Adı ya da adresi ve ağ bağlantınızı kontrol edin." = "Sunucuya ulaşılamıyor. Adı ya da adresi ve ağ bağlantınızı kontrol edin.";
 "Sunucuyu Düzenle" = "Sunucuyu Düzenle";

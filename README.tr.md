@@ -73,7 +73,7 @@ Varsayılan olarak Windows klavye düzeni, isterseniz Mac düzeni. F1 tüm kısa
 - Gezgin'deki gibi adımlı adres çubuğu; **›** alt klasörleri listeler, yol da yazabilirsiniz (⌘L / Ctrl+L / Alt+D)
 - Pencereler, sekmeler, klasörler ve görünümler bıraktığınız gibi geri gelir
 - Firefox'taki gibi taşınan sekmeler: sıralayın, diğer panele ya da başka pencereye sürükleyin, dışarı bırakıp yeni pencere açın
-- Çift panel (F9); Tab paneller arasında geçer
+- Çift panel (F9); Tab paneller arasında geçer; Alt+F2 etkin panelde sürücü ya da sunucu seçer
 
 **Görünümler ve önizleme**
 - Çok büyük / Büyük / Orta / Küçük simgeler, Liste ve Ayrıntılar; resim, PDF ve videolarda küçük resim

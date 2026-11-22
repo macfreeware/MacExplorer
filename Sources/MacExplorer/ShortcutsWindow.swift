@@ -50,6 +50,7 @@ private let shortcutGroups: [ShortcutGroup] = [
         Shortcut(action: String(localized: "Çift panel", bundle: .live), windows: "F9", mac: "F9"),
         Shortcut(action: String(localized: "Önizleme bölmesi", bundle: .live), windows: "Alt+P", mac: "⇧⌘P"),
         Shortcut(action: String(localized: "Diğer panele geç", bundle: .live), windows: "Tab", mac: "Tab"),
+        Shortcut(action: String(localized: "Sürücü seç (etkin panel)", bundle: .live), windows: "Alt+F2", mac: "⌥F2"),
         Shortcut(action: String(localized: "Diğer panele kopyala", bundle: .live), windows: "F5", mac: "F5"),
         Shortcut(action: String(localized: "Diğer panele taşı", bundle: .live), windows: "F6", mac: "F6"),
         Shortcut(action: String(localized: "Yeni sekme / Sekmeyi kapat", bundle: .live), windows: "Ctrl+T / Ctrl+W", mac: "⌘T / ⌘W"),

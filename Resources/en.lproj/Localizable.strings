@@ -89,6 +89,7 @@
 "Disk boyutu:" = "Size on disk:";
 "Diğer Panel" = "Other Pane";
 "Diğer panele geç" = "Switch to other pane";
+"Sürücü seç (etkin panel)" = "Select drive (active pane)";
 "Diğer Panele Kopyala" = "Copy to Other Pane";
 "Diğer panele kopyala" = "Copy to other pane";
 "Diğer panele taşı" = "Move to other pane";
@@ -317,6 +318,7 @@
 "Sunucular" = "Servers";
 "Sunucuya Bağlan" = "Connect to Server";
 "Sunucuya Bağlan…" = "Connect to Server…";
+"Sürücü Seç…" = "Select Drive…";
 "Sunucuya bağlı değil." = "Not connected to a server.";
 "Sunucuya ulaşılamıyor. Adı ya da adresi ve ağ bağlantınızı kontrol edin." = "Can't reach the server. Check its name or address and your network connection.";
 "Sunucuyu Düzenle" = "Edit Server";

@@ -73,7 +73,7 @@ Windows keyboard behaviour by default, Mac behaviour if you prefer it. F1 lists 
 - Address bar with steps like Explorer; **›** lists subfolders, and you can type a path (⌘L / Ctrl+L / Alt+D)
 - Windows, tabs, folders and views come back as you left them
 - Tabs that move like in Firefox: reorder, drag to the other pane or to another window, or drop outside for a new window
-- Dual pane (F9); Tab switches between panes
+- Dual pane (F9); Tab switches between panes; Alt+F2 picks a drive or server for the active pane
 
 **Views and preview**
 - Extra large / Large / Medium / Small icons, List and Details, with thumbnails of images, PDFs and videos

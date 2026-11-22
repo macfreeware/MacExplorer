@@ -134,6 +134,7 @@ enum MainMenu {
         }
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Sunucuya Bağlan…", bundle: .live), #selector(BrowserWindowController.connectToServer(_:)), "k"))
+        menu.addItem(item(String(localized: "Sürücü Seç…", bundle: .live), #selector(BrowserWindowController.showDriveMenu(_:)), functionKey(NSF2FunctionKey), [.option]))
         menu.addItem(.separator())
         menu.addItem(item(String(localized: "Adres Çubuğu", bundle: .live), #selector(BrowserWindowController.focusAddressBar(_:)), "l"))
         menu.addItem(item(String(localized: "Ara", bundle: .live), #selector(BrowserWindowController.focusSearch(_:)), "f"))

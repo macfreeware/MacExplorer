@@ -281,6 +281,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     private func navigate(row: Int) {
         guard row >= 0, let node = outline.item(atRow: row) as? SidebarNode else { return }
+        open(node)
+    }
+
+    private func open(_ node: SidebarNode) {
         if let url = node.url {
             onNavigate?(url)
         } else if let server = node.server {
@@ -288,6 +292,33 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         } else if node.isConnectAction {
             onShowConnect?()
         }
+    }
+
+    /// Alt+F2 drive menu (like Far / Midnight Commander): the "Bu Mac" volumes and the "Sunucular" rows.
+    /// Choosing an item does what clicking its sidebar row does. `current` gets a checkmark and is returned
+    /// so the menu can open with it under the pointer.
+    func driveMenu(current: URL?) -> (menu: NSMenu, selected: NSMenuItem?) {
+        let menu = NSMenu()
+        var selected: NSMenuItem?
+        for (index, section) in sections.dropFirst().enumerated() {
+            if index > 0 { menu.addItem(.separator()) }
+            for node in section.children {
+                let item = NSMenuItem(title: node.title, action: #selector(driveMenuChosen(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = node
+                item.image = node.symbol.flatMap(MenuSymbol.image)
+                if let url = node.url, url.standardizedFileURL == current?.standardizedFileURL {
+                    item.state = .on
+                    selected = item
+                }
+                menu.addItem(item)
+            }
+        }
+        return (menu, selected)
+    }
+
+    @objc private func driveMenuChosen(_ sender: NSMenuItem) {
+        if let node = sender.representedObject as? SidebarNode { open(node) }
     }
 
     /// Bkz. DebugSnapshot: "Yeni bağlantı…" satırının pencere koordinatlarındaki ortası.
