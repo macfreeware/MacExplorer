@@ -1215,8 +1215,13 @@ final class PaneViewController: NSViewController {
 
     func reload() {
         guard renamingURL == nil else { reloadWhileRenaming = true; return }
+        fallbackRow = selectionIndexes.first
         load(selecting: selectedURLs)
     }
+
+    /// Set by reload(): row of the first selected item before refreshing the same folder. If the selection
+    /// vanished (deleted), the item now at that row (the one below, or the last one) gets selected.
+    private var fallbackRow: Int?
 
     private func apply(_ outcome: LoadOutcome, selecting: [URL]?) {
         switch outcome {
@@ -1231,6 +1236,8 @@ final class PaneViewController: NSViewController {
     }
 
     private func rebuild(selecting: [URL]?) {
+        let previousRow = fallbackRow
+        fallbackRow = nil
         var filtered = tab.filter.isEmpty ? items : items.filter { NameFilter.matches($0.displayName, query: tab.filter) }
         if let results = searchResults, !tab.filter.isEmpty {
             // Bu klasördeki eşleşmeler hemen, alt klasörlerdekiler bulundukça.
@@ -1253,7 +1260,10 @@ final class PaneViewController: NSViewController {
 
         if let selecting {
             let paths = Set(selecting.map { $0.standardizedFileURL.path })
-            let rows = IndexSet(shown.indices.filter { paths.contains(shown[$0].url.standardizedFileURL.path) })
+            var rows = IndexSet(shown.indices.filter { paths.contains(shown[$0].url.standardizedFileURL.path) })
+            if rows.isEmpty, !selecting.isEmpty, let previousRow, !shown.isEmpty {
+                rows = [min(previousRow, shown.count - 1)]
+            }
             setSelection(rows)
         }
         updateStatus()
