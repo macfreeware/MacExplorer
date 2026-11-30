@@ -117,6 +117,7 @@ private struct GeneralSettings: View {
     @AppStorage(Preferences.Key.restoreSession) private var restoreSession = true
     @AppStorage(Preferences.Key.sizeDisplay) private var sizeDisplay: SizeDisplay = .automatic
     @AppStorage(Preferences.Key.selectIncludesFolders) private var selectIncludesFolders = false
+    @AppStorage(Preferences.Key.confirmTrash) private var confirmTrash = true
     @AppStorage(Preferences.Key.updateAutoCheck) private var updateAutoCheck = true
     @AppStorage(Preferences.Key.androidConnection) private var androidConnection: AndroidConnection = .automatic
     @State private var fullDiskAccess = FullDiskAccess.isGranted
@@ -186,6 +187,11 @@ private struct GeneralSettings: View {
                         Button("Sistem Ayarları’nı Aç") { FullDiskAccess.openSettings() }
                     }
                 }
+            }
+            Section {
+                ToggleRow(symbol: "trash", color: .red, title: "Çöp Sepeti’ne taşımadan önce sor",
+                          subtitle: "Delete ve F8 için onay sorulur. Kalıcı silme her zaman sorar.",
+                          isOn: $confirmTrash)
             }
         }
         // Kullanıcı Sistem Ayarları'ndan dönünce durum yenilensin.

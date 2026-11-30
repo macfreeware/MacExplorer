@@ -54,9 +54,23 @@ enum FileOperations {
         }
     }
 
-    /// Çöp Sepeti'ne taşır (Windows'taki Geri Dönüşüm Kutusu gibi onay sormadan).
+    /// Moves to the Trash; asks first unless turned off in Settings ▸ General (`Preferences.confirmTrash`).
     static func moveToTrash(_ urls: [URL], window: NSWindow?) {
         guard !urls.isEmpty else { return }
+        guard Preferences.confirmTrash, let window else { return performTrash(urls, window: window) }
+        let alert = NSAlert()
+        alert.messageText = urls.count == 1
+            ? String(localized: "“\(urls[0].lastPathComponent)” Çöp Sepeti’ne taşınsın mı?", bundle: .live)
+            : String(localized: "Bu \(urls.count) öğe Çöp Sepeti’ne taşınsın mı?", bundle: .live)
+        alert.addButton(withTitle: String(localized: "Sil", bundle: .live))
+        alert.addButton(withTitle: String(localized: "İptal", bundle: .live))
+        alert.confirmsWithKeyboard()
+        alert.beginSheetModal(for: window) { response in
+            if response == .alertFirstButtonReturn { performTrash(urls, window: window) }
+        }
+    }
+
+    private static func performTrash(_ urls: [URL], window: NSWindow?) {
         DispatchQueue.global(qos: .userInitiated).async {
             // Geri almak öğeleri çöpten eski yerlerine taşır.
             let result = FileUndo.perform(urls.map { .trash($0) })

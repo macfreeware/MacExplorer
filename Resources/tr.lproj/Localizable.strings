@@ -49,6 +49,10 @@
 "Bazı öğeler geri alınamadı." = "Bazı öğeler geri alınamadı.";
 "Bazı öğeler silinemedi." = "Bazı öğeler silinemedi.";
 "Bazı öğeler Çöp Sepeti’ne taşınamadı." = "Bazı öğeler Çöp Sepeti’ne taşınamadı.";
+"Çöp Sepeti’ne taşımadan önce sor" = "Çöp Sepeti’ne taşımadan önce sor";
+"Delete ve F8 için onay sorulur. Kalıcı silme her zaman sorar." = "Delete ve F8 için onay sorulur. Kalıcı silme her zaman sorar.";
+"“%@” Çöp Sepeti’ne taşınsın mı?" = "“%@” Çöp Sepeti’ne taşınsın mı?";
+"Bu %lld öğe Çöp Sepeti’ne taşınsın mı?" = "Bu %lld öğe Çöp Sepeti’ne taşınsın mı?";
 "Bağlan" = "Bağlan";
 "Bağlantı hatası: %@" = "Bağlantı hatası: %@";
 "Bağlantı kaybedildi" = "Bağlantı kaybedildi";

@@ -80,6 +80,7 @@ enum Preferences {
         static let androidConnection = "androidConnection"
         static let columnWidths = "columnWidths"
         static let selectIncludesFolders = "selectIncludesFolders"
+        static let confirmTrash = "confirmTrash"
         static let updateAutoCheck = "updateAutoCheck"
         static let updateLastCheck = "updateLastCheck"
         static let updateSkippedVersion = "updateSkippedVersion"
@@ -101,6 +102,9 @@ enum Preferences {
 
     /// Desene göre seçim (Num + / Num −) ve tersine çevirme (Num *) klasörleri de kapsar mı (Ayarlar ▸ Genel; varsayılan kapalı).
     static var selectIncludesFolders: Bool { UserDefaults.standard.bool(forKey: Key.selectIncludesFolders) }
+
+    /// Ask before moving items to the Trash with Delete / F8 (Settings ▸ General; on by default).
+    static var confirmTrash: Bool { UserDefaults.standard.object(forKey: Key.confirmTrash) as? Bool ?? true }
 
     /// Ayrıntılar görünümünde kullanıcının verdiği sütun genişlikleri (sütun kimliği → genişlik); tüm pencereler için.
     /// "Ad" sütunu kayıtlı değilse kalan alanı doldurur (en çok `Preferences.defaultNameWidth`).

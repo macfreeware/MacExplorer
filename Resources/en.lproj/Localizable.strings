@@ -565,6 +565,9 @@
 "Seç… (Num +)" = "Select… (Num +)";
 "Arayüzün dili; değişiklik hemen uygulanır. Dosya türü adları (Klasör, PDF belgesi …) macOS’tan gelir, uygulama yeniden açılınca değişir." = "The interface language; changes apply immediately. File kind names (Folder, PDF document …) come from macOS and change after the app is reopened.";
 "Desene göre seçimde klasörleri de dahil et" = "Include folders when selecting by pattern";
+"Çöp Sepeti’ne taşımadan önce sor" = "Ask before moving to the Trash";
+"Delete ve F8 için onay sorulur. Kalıcı silme her zaman sorar." = "Delete and F8 ask for confirmation. Permanent deletion always asks.";
+"“%@” Çöp Sepeti’ne taşınsın mı?" = "Move “%@” to the Trash?";
 "Klasörler dahil değil (Ayarlar ▸ Genel)." = "Folders are not included (Settings ▸ General).";
 "Num + / Num − (desene göre seç / çıkar) ve Num * (seçimi tersine çevir). Kapalıyken yalnızca dosyalar seçilir." = "Num + / Num − (select / deselect by pattern) and Num * (invert selection). When off, only files are selected.";
 "Arşiv açılamadı." = "The archive could not be opened.";
