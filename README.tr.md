@@ -5,7 +5,7 @@
 <h1 align="center">MacExplorer</h1>
 
 <p align="center">
-  macOS için ücretsiz, açık kaynak, <b>Windows Gezgini tarzı dosya yöneticisi</b>: sekmeler, çift panel, gerçek Kes / Yapıştır, önizleme bölmesi ve pencerenin içinde SFTP / FTP.<br>
+  macOS için ücretsiz, açık kaynak, <b>Windows Gezgini tarzı dosya yöneticisi</b>: sekmeler, çift panel, gerçek Kes / Yapıştır, önizleme bölmesi, pencerenin içinde SFTP / FTP ve USB ile bağlı Android telefonlar.<br>
   Swift ile yazıldı (AppKit ve SwiftUI); Electron yok.
 </p>
 
@@ -102,6 +102,13 @@ Varsayılan olarak Windows klavye düzeni, isterseniz Mac düzeni. F1 tüm kısa
 - Anahtar dosyası, ssh-agent ya da `~/.ssh/config` ile SFTP; sunucu anahtarları ve FTPS sertifikaları güvenmeden önce gösterilir
 - Parolalar yalnızca macOS Anahtar Zinciri'nde tutulur
 
+**Android telefon**
+- USB ile bağlı Android telefon kenar çubuğunda **Bu Mac** altında görünür; Android File Transfer gerekmez
+- Mac ile telefon arasında iki yönlü kopyalama ve taşıma, sürükle bırak, silme, yeni klasör, yeniden adlandırma
+- Fotoğraf ve videolarda küçük resim, küçük dosyalarda önizleme
+- Telefonda yalnızca USB bildiriminden **Dosya aktarımı**nı seçmek yeterlidir (MTP)
+- USB hata ayıklama açıksa ve Mac'te `adb` kuruluysa ADB kullanılır: daha hızlıdır, dosya tarihleri korunur (Ayarlar ▸ Genel ▸ Android telefon bağlantısı)
+
 **Arşivler ve disk görüntüleri**
 - ZIP, RAR, 7Z, TAR / TGZ / TBZ / TXZ, CAB, XAR, CPIO ve LHA içinde klasör gibi gezinme (salt okunur); F5, sürükle bırak ya da kopyala-yapıştır ile çıkarma
 - ISO, DMG, IMG ve CDR bağlama; klasörden ISO (Windows, Linux ve Mac) ya da sıkıştırılmış DMG oluşturma
@@ -135,7 +142,7 @@ shasum -a 256 -c MacExplorer.zip.sha256
 
 ## Kaynaktan derleme
 
-macOS 15 ve Swift araçları (Xcode ya da Command Line Tools) gerekir.
+macOS 15 ve Xcode gerekir. İlk derleme Android telefon desteği için libmtp ve libusb'yi kaynaktan derler (internet gerekir, bir dakika kadar sürer).
 
 ```bash
 git clone https://gitlab.com/freeware2/macexplorer.git
@@ -148,6 +155,8 @@ swift test                     # temel testler
 
 - Arşivler MacExplorer içinde salt okunurdur; düzenlemeyi [MacRAR](https://gitlab.com/freeware2/macrar) yapar.
 - Alt klasör araması bu Mac'teki klasörler içindir; sunucularda ve arşivlerin içinde arama kutusu yalnızca bulunduğunuz klasörü süzer.
+- Android telefona **Dosya aktarımı** (MTP) ile kopyalanan dosyalar kopyalandığı günün tarihini alır; bu Android'in sınırıdır. ADB ile tarihler korunur.
+- Telefona MTP ile aynı anda tek uygulama erişebilir: Android File Transfer, OpenMTP ya da Görüntü Yakalama açıksa önce onları kapatın.
 
 ## Sık sorulan sorular
 
@@ -170,6 +179,10 @@ Hayır, Finder'ın yanında çalışır. macOS başka bir uygulamanın varsayıl
 ### SFTP ve FTP sunucularına bağlanabilir mi?
 
 Evet. SFTP, FTP, FTPES ve FTPS panelde açılır; SMB, WebDAV, AFP ve NFS disk olarak bağlanır. ⌘K ile bağlanın.
+
+### Mac'ten Android telefondaki dosyalara erişebilir miyim?
+
+Evet. Telefonu USB ile takın ve telefondaki USB bildiriminden **Dosya aktarımı**nı seçin; telefon kenar çubuğunda görünür ve dosyaları iki yönlü kopyalayabilir, silebilir, yeniden adlandırabilirsiniz. Android File Transfer ya da başka bir uygulama gerekmez. Telefon görünüyor ama klasörler boşsa telefonda "Telefon verilerine erişime izin verilsin mi?" sorusunu onaylayın ve kilidini açın.
 
 ### Parolalarım nerede saklanıyor?
 

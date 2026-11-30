@@ -5,7 +5,7 @@
 <h1 align="center">MacExplorer</h1>
 
 <p align="center">
-  A free, open-source, <b>Windows Explorer-style file manager</b> for macOS: tabs, dual pane, real Cut / Paste, a preview pane and SFTP / FTP right in the window.<br>
+  A free, open-source, <b>Windows Explorer-style file manager</b> for macOS: tabs, dual pane, real Cut / Paste, a preview pane, SFTP / FTP right in the window and Android phones over USB.<br>
   Written in Swift (AppKit and SwiftUI); no Electron.
 </p>
 
@@ -102,6 +102,13 @@ Windows keyboard behaviour by default, Mac behaviour if you prefer it. F1 lists 
 - SFTP with key file, ssh-agent or `~/.ssh/config` hosts; server keys and FTPS certificates are shown before you trust them
 - Passwords are kept only in the macOS Keychain
 
+**Android phones**
+- An Android phone connected over USB appears in the sidebar under **This Mac**; no Android File Transfer needed
+- Copy and move both ways between the Mac and the phone, drag and drop, delete, new folder, rename
+- Thumbnails for photos and videos, preview for small files
+- On the phone, just choose **File transfer** in the USB notification (MTP)
+- With USB debugging on and `adb` installed on the Mac, ADB is used: faster, keeps file dates (Settings ▸ General ▸ Android phone connection)
+
 **Archives and disk images**
 - Browse ZIP, RAR, 7Z, TAR / TGZ / TBZ / TXZ, CAB, XAR, CPIO and LHA like folders (read-only); extract with F5, drag and drop or copy-paste
 - Mount ISO, DMG, IMG and CDR; create ISO (Windows, Linux and Mac) or compressed DMG from a folder
@@ -135,7 +142,7 @@ shasum -a 256 -c MacExplorer.zip.sha256
 
 ## Building from source
 
-Requires macOS 15 and the Swift toolchain (Xcode or Command Line Tools).
+Requires macOS 15 and Xcode. The first build compiles libmtp and libusb from source for Android phone support (needs internet, takes about a minute).
 
 ```bash
 git clone https://gitlab.com/freeware2/macexplorer.git
@@ -148,6 +155,8 @@ swift test                     # core tests
 
 - Archives are read-only inside MacExplorer; [MacRAR](https://gitlab.com/freeware2/macrar) edits them.
 - Subfolder search is for folders on this Mac; on servers and inside archives the search box filters the current folder.
+- Files copied to an Android phone over **File transfer** (MTP) get the date they were copied; this is an Android limit. ADB keeps dates.
+- Only one app at a time can use a phone over MTP: quit Android File Transfer, OpenMTP or Image Capture first.
 
 ## FAQ
 
@@ -170,6 +179,10 @@ No, it runs next to Finder. macOS does not reliably allow another app to become 
 ### Can it connect to SFTP and FTP servers?
 
 Yes. SFTP, FTP, FTPES and FTPS open in the pane, and SMB, WebDAV, AFP and NFS are mounted as disks. Connect with ⌘K.
+
+### Can I access files on an Android phone from a Mac?
+
+Yes. Connect the phone over USB and choose **File transfer** in the phone's USB notification; the phone appears in the sidebar and you can copy files both ways, delete and rename them. No Android File Transfer or other app is needed. If the phone shows up but its folders are empty, accept "Allow access to phone data?" on the phone and unlock it.
 
 ### Where are my passwords stored?
 
