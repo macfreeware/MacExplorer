@@ -613,3 +613,23 @@
 "MacNote++ kurulu değil" = "MacNote++ not installed";
 "MacNote++ salt okunur açar; büyük dosyalar güvenli önizlemeyle açılır" = "MacNote++ opens files read-only; very large files open in a safe preview";
 "MacNote++’ın en son sürümü indiriliyor…" = "Downloading the latest MacNote++…";
+
+/* Android telefon (ADB) */
+"%@ (telefonda izin bekleniyor)" = "%@ (waiting for permission on the phone)";
+"Android telefon" = "Android phone";
+"Android telefona erişmek için adb gerekli. Terminalde: brew install android-platform-tools" = "adb is required to access an Android phone. In Terminal: brew install android-platform-tools";
+"Bu %lld öğe telefondan kalıcı olarak silinsin mi?" = "Permanently delete these %lld items from the phone?";
+"Bu adda bir öğe zaten var." = "An item with this name already exists.";
+"Dahili depolama" = "Internal storage";
+"Klasör boş değil." = "The folder isn't empty.";
+"Telefon bağlı değil. USB kablosunu ve telefondaki USB hata ayıklama ayarını denetleyin." = "The phone isn't connected. Check the USB cable and the USB debugging setting on the phone.";
+"Telefon bu konuma erişim izni vermiyor." = "The phone doesn't allow access to this location.";
+"Telefon henüz hazır değil; birkaç saniye sonra yeniden deneyin." = "The phone isn't ready yet; try again in a few seconds.";
+"Telefonda böyle bir dosya ya da klasör yok." = "There's no such file or folder on the phone.";
+"Telefonda izinler değiştirilemez." = "Permissions can't be changed on the phone.";
+"Telefonda yer kalmadı." = "The phone is out of space.";
+"Telefonda “USB hata ayıklamaya izin verilsin mi?” sorusunu onaylayın, sonra yeniden deneyin." = "On the phone, accept “Allow USB debugging?”, then try again.";
+"Telefondan silinenler Çöp Sepeti'ne gitmez; bu işlem geri alınamaz." = "Items deleted from the phone don't go to the Trash; this can't be undone.";
+"Telefonla iletişim kurulamadı." = "Couldn't communicate with the phone.";
+"“%@” telefondan kalıcı olarak silinsin mi?" = "Permanently delete “%@” from the phone?";
+"“%@” telefonuna bağlanılıyor…" = "Connecting to the phone “%@”…";

@@ -469,7 +469,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
     static func readableLocation(_ url: URL) -> String {
         guard url.isRemote else { return (url.path as NSString).abbreviatingWithTildeInPath }
         let path = RemoteURL.path(of: url)
-        if Archives.isArchive(url) { return Archives.displayName(url) + ": " + path }
+        if let name = RemoteURL.sourceName(url) { return name + ": " + path }
         var server = url.host ?? ""
         if let user = url.user?.removingPercentEncoding ?? url.user, !user.isEmpty { server = user + "@" + server }
         if let port = url.port { server += ":\(port)" }
@@ -766,6 +766,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                 let title = String(step.dropFirst(6))
                 func buttons(_ v: NSView) -> [NSButton] { ((v as? NSButton).map { [$0] } ?? []) + v.subviews.flatMap(buttons) }
                 sheet.contentView.map(buttons)?.first { $0.title == title }?.performClick(nil)
+            }
+            // Android telefon (ilk hazır telefon): android:/storage/emulated/0/Download
+            if step.hasPrefix("android:") {
+                let path = String(step.dropFirst(8))
+                Task { [weak self] in
+                    if AndroidDevices.devices.isEmpty { await AndroidDevices.refresh() }
+                    print("Telefonlar:", AndroidDevices.devices.map { "\($0.name) [\($0.state)] \($0.id)" })
+                    guard let device = AndroidDevices.devices.first(where: \.isReady), let base = AndroidDevices.base(for: device) else { return }
+                    self?.pane.navigate(to: RemoteURL.replacingPath(base, with: path))
+                }
             }
             if step.hasPrefix("remote:"), var c = URLComponents(string: String(step.dropFirst(7))) {
                 let password = c.password

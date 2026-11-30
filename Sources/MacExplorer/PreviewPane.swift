@@ -147,7 +147,7 @@ final class PreviewPaneController: NSViewController {
             setRows(rows)
         } else {
             // Seçim yok: bulunduğu klasör.
-            let title = folder.isRemote ? (RemoteURL.path(of: folder) == "/" ? (Archives.isArchive(folder) ? Archives.displayName(folder) : (folder.host ?? "/")) : RemotePath.name(RemoteURL.path(of: folder)))
+            let title = folder.isRemote ? (RemoteURL.path(of: folder) == "/" ? (RemoteURL.sourceName(folder) ?? folder.host ?? "/") : RemotePath.name(RemoteURL.path(of: folder)))
                 : FileManager.default.displayName(atPath: folder.path)
             titleLabel.stringValue = title
             let image = folder.isRemote ? RemoteIcons.icon(for: URL(string: folder.absoluteString + "/") ?? folder, size: 128)

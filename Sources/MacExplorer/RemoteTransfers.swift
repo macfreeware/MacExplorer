@@ -70,10 +70,17 @@ enum RemoteTransfers {
         guard let first = urls.first else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = urls.count == 1
-            ? String(localized: "“\(urls[0].lastPathComponent)” sunucudan kalıcı olarak silinsin mi?", bundle: .live)
-            : String(localized: "Bu \(urls.count) öğe sunucudan kalıcı olarak silinsin mi?", bundle: .live)
-        alert.informativeText = String(localized: "Sunucuda Çöp Sepeti yoktur; bu işlem geri alınamaz.", bundle: .live)
+        if AndroidDevices.isAndroid(first) {
+            alert.messageText = urls.count == 1
+                ? String(localized: "“\(urls[0].lastPathComponent)” telefondan kalıcı olarak silinsin mi?", bundle: .live)
+                : String(localized: "Bu \(urls.count) öğe telefondan kalıcı olarak silinsin mi?", bundle: .live)
+            alert.informativeText = String(localized: "Telefondan silinenler Çöp Sepeti'ne gitmez; bu işlem geri alınamaz.", bundle: .live)
+        } else {
+            alert.messageText = urls.count == 1
+                ? String(localized: "“\(urls[0].lastPathComponent)” sunucudan kalıcı olarak silinsin mi?", bundle: .live)
+                : String(localized: "Bu \(urls.count) öğe sunucudan kalıcı olarak silinsin mi?", bundle: .live)
+            alert.informativeText = String(localized: "Sunucuda Çöp Sepeti yoktur; bu işlem geri alınamaz.", bundle: .live)
+        }
         alert.addButton(withTitle: String(localized: "Sil", bundle: .live)).hasDestructiveAction = true
         alert.addButton(withTitle: String(localized: "İptal", bundle: .live))
         alert.confirmsWithKeyboard()

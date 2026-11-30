@@ -1,9 +1,18 @@
 import Foundation
 
-/// Uzak klasör adresleri: `sftp://kullanıcı@sunucu:port/yol` (ftp, ftpes, ftps de; arşivin içi: `archive://ad@kimlik/yol`). Sekme geçmişi, adres çubuğu ve
+/// Uzak klasör adresleri: `sftp://kullanıcı@sunucu:port/yol` (ftp, ftpes, ftps de; arşivin içi: `archive://ad@kimlik/yol`;
+/// Android telefon: `android://ad@kimlik/yol`). Sekme geçmişi, adres çubuğu ve
 /// seçim bu adreslerle çalışır; sunucuyla konuşan katman MacExplorer'daki RemoteSessions'tır.
 public enum RemoteURL {
-    public static let schemes: Set<String> = ["sftp", "ftp", "ftpes", "ftps", "archive"]
+    public static let schemes: Set<String> = ["sftp", "ftp", "ftpes", "ftps", "archive", "android"]
+
+    /// Adında sunucu değil kaynak adı taşıyan adresler (`archive://arşiv.zip@kimlik/`, `android://Telefon@kimlik/`):
+    /// kökte gösterilecek ad. Sunucu adreslerinde nil.
+    public static func sourceName(_ url: URL) -> String? {
+        guard ["archive", "android"].contains(url.scheme?.lowercased() ?? "") else { return nil }
+        let user = URLComponents(url: url, resolvingAgainstBaseURL: false)?.user
+        return user ?? url.host
+    }
 
     public static func make(scheme: String, user: String, host: String, port: Int?, path: String) -> URL? {
         var c = URLComponents()

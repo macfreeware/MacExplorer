@@ -91,6 +91,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         NotificationCenter.default.addObserver(forName: ServerStore.didChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuild() }
         }
+        NotificationCenter.default.addObserver(forName: AndroidDevices.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.rebuild() }
+        }
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
@@ -128,6 +131,13 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             return node
         }
 
+        // USB'den bağlı Android telefonlar (Windows'taki gibi bu bilgisayarın altında).
+        let phones = AndroidDevices.devices.compactMap { device -> SidebarNode? in
+            guard let url = device.isReady ? AndroidDevices.home(for: device) : AndroidDevices.base(for: device) else { return nil }
+            let title = device.isReady ? device.name : String(localized: "\(device.name) (telefonda izin bekleniyor)", bundle: .live)
+            return SidebarNode(title: title, url: url, symbol: "smartphone")
+        }
+
         // Kayıtlı sunucular ve en altta "Sunucuya Bağlan…"
         var servers = ServerStore.servers.map { server -> SidebarNode in
             let node = SidebarNode(title: server.displayName, symbol: server.kind.symbol)
@@ -140,7 +150,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
         sections = [
             SidebarNode(title: String(localized: "Hızlı erişim", bundle: .live), children: quick),
-            SidebarNode(title: String(localized: "Bu Mac", bundle: .live), children: volumes),
+            SidebarNode(title: String(localized: "Bu Mac", bundle: .live), children: volumes + phones),
             SidebarNode(title: String(localized: "Sunucular", bundle: .live), children: servers),
         ]
         outline.reloadData()
@@ -159,7 +169,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             guard let node = outline.item(atRow: row) as? SidebarNode else { continue }
             // Sunucu sekmesinde kayıtlı sunucusu seçili görünür.
             let matches = serverKey != nil
-                ? node.server.flatMap { $0.kind.isRemote ? $0.remoteURL(path: "/") : nil }.map(RemoteURL.serverKey) == serverKey
+                ? (node.server.flatMap { $0.kind.isRemote ? $0.remoteURL(path: "/") : nil }.map(RemoteURL.serverKey)
+                   ?? node.url.flatMap { $0.isRemote ? RemoteURL.serverKey($0) : nil }) == serverKey
                 : node.url?.standardizedFileURL.path == path
             if matches {
                 outline.selectRowIndexes([row], byExtendingSelection: false)

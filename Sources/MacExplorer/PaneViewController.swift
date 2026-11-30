@@ -1136,7 +1136,9 @@ final class PaneViewController: NSViewController {
             shown = []
             reloadList()
             placeholder.stringValue = RemoteSessions.existing(for: url) == nil
-                ? String(localized: "“\(url.host ?? "")” sunucusuna bağlanılıyor…", bundle: .live)
+                ? (AndroidDevices.isAndroid(url)
+                   ? String(localized: "“\(RemoteURL.sourceName(url) ?? "")” telefonuna bağlanılıyor…", bundle: .live)
+                   : String(localized: "“\(url.host ?? "")” sunucusuna bağlanılıyor…", bundle: .live))
                 : String(localized: "Yükleniyor…", bundle: .live)
             placeholder.isHidden = false
             updateStatus()
@@ -1153,7 +1155,8 @@ final class PaneViewController: NSViewController {
                     outcome = .failure(error.localizedDescription)
                 }
             } else {
-                outcome = .failure(String(localized: "Sunucuya bağlanılamadı. Yenile (F5) ile yeniden deneyebilirsiniz.", bundle: .live))
+                outcome = .failure(AndroidDevices.isAndroid(url) ? Android.notConnected
+                                   : String(localized: "Sunucuya bağlanılamadı. Yenile (F5) ile yeniden deneyebilirsiniz.", bundle: .live))
             }
             guard generation == self.loadGeneration else { return }
             self.loadedLocation = url.locationKey

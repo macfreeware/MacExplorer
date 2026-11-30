@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Theme.applyAppearance()
         NSWindow.allowsAutomaticWindowTabbing = false   // sekmeler bizim; macOS pencere sekmeleri kapalı
         NSApp.mainMenu = MainMenu.build()
+        AndroidDevices.start()   // USB'den bağlı Android telefonlar (adb kuruluysa)
         // Başka uygulamada kopyalama yapılınca kesilen öğelerin soluk görünümü kalksın.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { FileClipboard.notify() }

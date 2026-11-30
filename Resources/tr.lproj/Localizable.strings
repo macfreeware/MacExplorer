@@ -623,3 +623,23 @@
 "MacNote++ kurulu değil" = "MacNote++ kurulu değil";
 "MacNote++ salt okunur açar; büyük dosyalar güvenli önizlemeyle açılır" = "MacNote++ salt okunur açar; büyük dosyalar güvenli önizlemeyle açılır";
 "MacNote++’ın en son sürümü indiriliyor…" = "MacNote++’ın en son sürümü indiriliyor…";
+
+/* Android telefon (ADB) */
+"%@ (telefonda izin bekleniyor)" = "%@ (telefonda izin bekleniyor)";
+"Android telefon" = "Android telefon";
+"Android telefona erişmek için adb gerekli. Terminalde: brew install android-platform-tools" = "Android telefona erişmek için adb gerekli. Terminalde: brew install android-platform-tools";
+"Bu %lld öğe telefondan kalıcı olarak silinsin mi?" = "Bu %lld öğe telefondan kalıcı olarak silinsin mi?";
+"Bu adda bir öğe zaten var." = "Bu adda bir öğe zaten var.";
+"Dahili depolama" = "Dahili depolama";
+"Klasör boş değil." = "Klasör boş değil.";
+"Telefon bağlı değil. USB kablosunu ve telefondaki USB hata ayıklama ayarını denetleyin." = "Telefon bağlı değil. USB kablosunu ve telefondaki USB hata ayıklama ayarını denetleyin.";
+"Telefon bu konuma erişim izni vermiyor." = "Telefon bu konuma erişim izni vermiyor.";
+"Telefon henüz hazır değil; birkaç saniye sonra yeniden deneyin." = "Telefon henüz hazır değil; birkaç saniye sonra yeniden deneyin.";
+"Telefonda böyle bir dosya ya da klasör yok." = "Telefonda böyle bir dosya ya da klasör yok.";
+"Telefonda izinler değiştirilemez." = "Telefonda izinler değiştirilemez.";
+"Telefonda yer kalmadı." = "Telefonda yer kalmadı.";
+"Telefonda “USB hata ayıklamaya izin verilsin mi?” sorusunu onaylayın, sonra yeniden deneyin." = "Telefonda “USB hata ayıklamaya izin verilsin mi?” sorusunu onaylayın, sonra yeniden deneyin.";
+"Telefondan silinenler Çöp Sepeti'ne gitmez; bu işlem geri alınamaz." = "Telefondan silinenler Çöp Sepeti'ne gitmez; bu işlem geri alınamaz.";
+"Telefonla iletişim kurulamadı." = "Telefonla iletişim kurulamadı.";
+"“%@” telefondan kalıcı olarak silinsin mi?" = "“%@” telefondan kalıcı olarak silinsin mi?";
+"“%@” telefonuna bağlanılıyor…" = "“%@” telefonuna bağlanılıyor…";

@@ -140,7 +140,8 @@ final class TabState {
     var title: String {
         if url.isRemote {
             let path = RemoteURL.path(of: url)
-            if path == "/" { return Archives.isArchive(url) ? Archives.displayName(url) : (url.host ?? "/") }
+            if path == "/" { return RemoteURL.sourceName(url) ?? url.host ?? "/" }
+            if AndroidDevices.isAndroid(url), path == AndroidDevices.internalStorage { return Android.internalStorageName }
             return RemotePath.name(path)
         }
         return FileManager.default.displayName(atPath: url.path)

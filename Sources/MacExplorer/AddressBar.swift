@@ -107,7 +107,7 @@ final class AddressBar: NSView, NSTextFieldDelegate {
     private func rebuildRemoteSegments() {
         let paths = RemotePath.ancestors(RemoteURL.path(of: url))
         let user = URLComponents(url: url, resolvingAgainstBaseURL: false)?.user
-        let server = Archives.isArchive(url) ? Archives.displayName(url) : [user, url.host].compactMap { $0 }.joined(separator: "@")
+        let server = RemoteURL.sourceName(url) ?? [user, url.host].compactMap { $0 }.joined(separator: "@")
         // Arşivin içi: önce arşivin bulunduğu yerel klasörler.
         let local = Archives.file(for: url).map { Self.localChain($0.deletingLastPathComponent()) } ?? []
         let count = local.count + paths.count
@@ -115,7 +115,9 @@ final class AddressBar: NSView, NSTextFieldDelegate {
             makeSegment(index: index, count: count, url: folder, title: FileManager.default.displayName(atPath: folder.path))
         } + paths.enumerated().map { offset, path in
             let target = RemoteURL.replacingPath(url, with: path)
-            return makeSegment(index: local.count + offset, count: count, url: target, title: offset == 0 ? server : RemotePath.name(path))
+            return makeSegment(index: local.count + offset, count: count, url: target, title: offset == 0 ? server
+                               : AndroidDevices.isAndroid(url) && path == AndroidDevices.internalStorage ? Android.internalStorageName
+                               : RemotePath.name(path))
         }
         showSegments(!isEditing)
         needsLayout = true
@@ -133,7 +135,8 @@ final class AddressBar: NSView, NSTextFieldDelegate {
         if index == 0 || archiveRoot {
             let icon = archiveRoot ? (Archives.file(for: url).map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSImage())
                 : url.isRemote
-                ? (NSImage(systemSymbolName: url.scheme == "sftp" ? "terminal" : "server.rack", accessibilityDescription: nil) ?? NSImage())
+                ? (NSImage(systemSymbolName: url.scheme == "sftp" ? "terminal" : AndroidDevices.isAndroid(url) ? "smartphone" : "server.rack",
+                           accessibilityDescription: nil) ?? NSImage())
                 : NSWorkspace.shared.icon(forFile: url.path)
             icon.size = NSSize(width: 14, height: 14)
             button.image = icon
