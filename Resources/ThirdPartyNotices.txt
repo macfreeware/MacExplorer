@@ -1,0 +1,25 @@
+MacExplorer içinde kullanılan açık kaynak kitaplıklar / Third-party libraries used by MacExplorer
+=================================================================================================
+
+MacExplorer, Android telefonlara MTP (Dosya aktarımı) ile erişmek için aşağıdaki kitaplıkları kullanır. İkisi de
+GNU Lesser General Public License 2.1 (ya da sonraki sürümü) ile dağıtılır. Uygulamanın içinde değiştirilmeden, ayrı
+dinamik kitaplık dosyaları olarak bulunurlar (MacExplorer.app/Contents/Frameworks); istediğiniz sürümle
+değiştirebilirsiniz. Lisans metinleri bu klasördedir.
+
+MacExplorer uses the libraries below to access Android phones over MTP (File transfer). Both are distributed under the
+GNU Lesser General Public License 2.1 or later. They are included unmodified as separate dynamic libraries
+(MacExplorer.app/Contents/Frameworks) and can be replaced. The license texts are in this folder.
+
+libmtp 1.1.23
+  https://github.com/libmtp/libmtp
+  Kaynak / Source: https://downloads.sourceforge.net/project/libmtp/libmtp/1.1.23/libmtp-1.1.23.tar.gz
+  SHA-256: 74a2b6e8cb4a0304e95b995496ea3ac644c29371649b892b856e22f12a0bdeed
+  Lisans / License: LGPL-2.1-or-later (libmtp-COPYING.txt)
+
+libusb 1.0.30
+  https://libusb.info
+  Kaynak / Source: https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2
+  SHA-256: fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf
+  Lisans / License: LGPL-2.1-or-later (libusb-COPYING.txt)
+
+Derleme betiği / Build script: scripts/build_libmtp.sh (https://gitlab.com/freeware2/macexplorer)

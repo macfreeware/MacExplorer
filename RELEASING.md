@@ -30,7 +30,8 @@ sürümü Mustafa yayımlar; GitHub'daki kopyayı Rafet açar (aşağıda 6. ad�
 
 ## Bir kez yapılacak kurulum
 
-1. **Xcode** (ya da Command Line Tools) ve Swift. Denetim: `swift --version`.
+1. **Xcode** ve Swift. Denetim: `swift --version`. İlk derlemede `scripts/build_libmtp.sh` Android MTP kitaplıklarını
+   (libmtp, libusb) kaynaktan derler: internet gerekir, bir dakika kadar sürer; sonuç `build/vendor` içinde saklanır.
 2. **glab** (GitLab komut satırı) ve giriş: `brew install glab`, sonra `glab auth login` (gitlab.com).
    Depoda Maintainer yetkisi gerekir (`main` korumalıdır, yalnızca Maintainer push yapar).
 3. **Developer ID Application sertifikası** giriş Anahtar Zinciri'nde olmalı: Xcode ▸ Settings ▸ Accounts ▸ hesabınız ▸
@@ -122,6 +123,8 @@ sürümü Mustafa yayımlar; GitHub'daki kopyayı Rafet açar (aşağıda 6. ad�
    - Evrensel (Apple Silicon + Intel) derleme, hardened runtime ile imza.
    - Apple onayı (`notarytool submit --wait`) ve biletin uygulamaya iliştirilmesi (`stapler staple`).
    - `MacExplorer.zip` ve `MacExplorer.zip.sha256`; açılan kopyada imza, sürüm, onay ve Gatekeeper denetimi.
+   - `Contents/Frameworks` içindeki `libmtp.9.dylib` ve `libusb-1.0.0.dylib` evrensel mi, uygulamayla aynı Developer ID
+     ve hardened runtime ile imzalı mı (değilse Android MTP sessizce çalışmaz).
    - GitLab'da `v<sürüm>` sürümü, iki dosya ekli.
 
    Dosya adları (`MacExplorer.zip`, `MacExplorer.zip.sha256`) **değiştirilmez**: uygulama içi güncelleme bu adları arar.
@@ -149,6 +152,13 @@ sürümü Mustafa yayımlar; GitHub'daki kopyayı Rafet açar (aşağıda 6. ad�
   notlardaki `xattr` satırı kaldırılır (onaylı uygulamada gerekmez). Rafet ile birlikte yapılır.
 - Bundan sonra her sürüm aynı Developer ID ile imzalanmalı. Başka bir sertifikayla (ya da freeware2 ile) çıkan bir sürüm
   kullanıcılardan izinleri yeniden istetir; betik bu yüzden Developer ID dışındaki imzayı reddeder.
+
+## Android telefon
+
+- ADB (geliştirici seçenekleri açık telefonlar) Mac'te kurulu `adb` ile çalışır; uygulamaya eklenmez.
+- MTP (Dosya aktarımı) uygulamanın içindeki libmtp ile çalışır. Sürümü yükseltmek için `scripts/build_libmtp.sh` içindeki
+  sürüm ve SHA-256 değerleri, `Resources/ThirdPartyNotices.txt` ve `Sources/CMTP/include/libmtp.h` birlikte güncellenir.
+- Sürümden önce bir Android telefonla elle deneyin: kenar çubuğunda görünmesi, iki yönlü kopyalama, silme.
 
 ## Sık karşılaşılanlar
 

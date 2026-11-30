@@ -118,6 +118,7 @@ private struct GeneralSettings: View {
     @AppStorage(Preferences.Key.sizeDisplay) private var sizeDisplay: SizeDisplay = .automatic
     @AppStorage(Preferences.Key.selectIncludesFolders) private var selectIncludesFolders = false
     @AppStorage(Preferences.Key.updateAutoCheck) private var updateAutoCheck = true
+    @AppStorage(Preferences.Key.androidConnection) private var androidConnection: AndroidConnection = .automatic
     @State private var fullDiskAccess = FullDiskAccess.isGranted
     @State private var language = AppLanguage.saved
 
@@ -151,6 +152,19 @@ private struct GeneralSettings: View {
                     }
                     .labelsHidden()
                     .fixedSize()
+                }
+            }
+            Section {
+                SettingRow(symbol: "smartphone", color: .green, title: "Android telefon bağlantısı",
+                           subtitle: "Otomatik: telefonda USB hata ayıklama açık ve Mac'te adb kuruluysa ADB (daha hızlı, dosya tarihleri korunur), değilse MTP. MTP için telefondaki USB bildiriminden “Dosya aktarımı”nı seçmek yeterlidir.") {
+                    Picker("", selection: $androidConnection) {
+                        Text("Otomatik (önerilen)").tag(AndroidConnection.automatic)
+                        Text("Yalnızca MTP").tag(AndroidConnection.mtp)
+                        Text("Yalnızca ADB").tag(AndroidConnection.adb)
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    .onChange(of: androidConnection) { _, _ in AndroidDevices.connectionPreferenceChanged() }
                 }
             }
             Section {

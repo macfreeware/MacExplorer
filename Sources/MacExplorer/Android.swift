@@ -3,13 +3,16 @@ import FTPKit
 import IOKit
 import MacExplorerCore
 
-/// USB'den bağlı Android telefonlar (ADB ile). Telefonda Geliştirici seçenekleri ▸ USB hata ayıklama açık olmalı, Mac'te
-/// `adb` kurulu olmalı (Android SDK Platform-Tools; ör. `brew install android-platform-tools`). Google'ın lisansı aracı
-/// uygulamayla dağıtmaya izin vermediği için uygulamaya eklenmez.
+/// USB'den bağlı Android telefonlar. İki yolla erişilir:
+/// - **MTP** (telefonda USB tercihi "Dosya aktarımı"): herkes için; uygulamanın içindeki libmtp ile (bkz. MTPClient).
+/// - **ADB** (Geliştirici seçenekleri ▸ USB hata ayıklama açık, Mac'te `adb` kurulu): daha hızlı, tarihler korunur
+///   (bkz. AndroidClient). `adb` Google'ın lisansı dağıtıma izin vermediği için uygulamaya eklenmez
+///   (`brew install android-platform-tools`).
 ///
-/// Telefon, uzak klasör altyapısına bir "sunucu" olarak bağlanır (`android://Telefon adı@kimlik/storage/emulated/0`):
-/// gezinme, iki yönlü kopyalama ve taşıma, silme, yeniden adlandırma oradan gelir. Kimlik telefonun seri numarasından
-/// türetilir; aynı telefon USB'den ve Wi-Fi'den görünse de tek satırdır.
+/// Telefon kenar çubuğunda tek satırdır (kimlik USB seri numarasından). Hangi yolun kullanılacağı telefon açılırken
+/// seçilir (Ayarlar ▸ Genel ▸ Android telefon bağlantısı; varsayılan Otomatik: ADB hazırsa ADB, değilse MTP) ve telefon
+/// çıkarılana dek değişmez. Telefon uzak klasör altyapısına bir "sunucu" olarak bağlanır
+/// (`android://Telefon adı@kimlik/storage/emulated/0`); adresler iki yolda da aynıdır.
 @MainActor
 enum AndroidDevices {
     nonisolated static let scheme = "android"
@@ -18,12 +21,35 @@ enum AndroidDevices {
     /// Telefonun dahili depolaması (Windows'taki "Dahili depolama").
     nonisolated static let internalStorage = "/storage/emulated/0"
 
+    enum Transport: String, Sendable { case adb = "ADB", mtp = "MTP" }
+
     struct Device: Equatable, Sendable {
         let id: String
-        let serial: String       // adb'nin seri adı (USB'de seri numarası, Wi-Fi'de ip:port)
         let name: String
-        let state: String        // device, unauthorized, offline…
-        var isReady: Bool { state == "device" }
+        /// adb'nin seri adı (USB'de seri numarası, Wi-Fi'de ip:port) ve durumu (device, unauthorized, offline…); adb'de yoksa nil.
+        var adbSerial: String?
+        var adbState: String?
+        /// MTP arayüzünün USB konumu (libusb'nin veri yolu ve adresi); "Dosya aktarımı" seçili değilse nil.
+        var mtp: MTPLocation?
+        /// Android telefon ama ne MTP ne ADB açık ("Yalnızca şarj").
+        var chargingOnly = false
+
+        var adbReady: Bool { adbState == "device" && adbSerial != nil }
+        /// Şu anki ayarla kullanılabilecek yol; nil ise telefon açılamaz (bkz. `problem`).
+        var transport: Transport? {
+            switch Preferences.androidConnection {
+            case .adb: return adbReady ? .adb : nil
+            case .mtp: return mtp != nil && MTPLibrary.shared != nil ? .mtp : nil
+            case .automatic: return adbReady ? .adb : (mtp != nil && MTPLibrary.shared != nil ? .mtp : nil)
+            }
+        }
+        var isReady: Bool { transport != nil }
+        var state: String { transport?.rawValue ?? (adbState ?? (chargingOnly ? "charging" : "-")) }
+    }
+
+    struct MTPLocation: Equatable, Sendable {
+        let bus: UInt32
+        let address: UInt8
     }
 
     static var devices: [Device] { registry.all }
@@ -44,36 +70,88 @@ enum AndroidDevices {
         return registry.device(host)
     }
 
+    /// Açık oturumun yolu (durum çubuğu); oturum yoksa nil.
+    static func activeTransport(for url: URL) -> Transport? {
+        guard isAndroid(url), let host = url.host?.lowercased() else { return nil }
+        return opened[host]
+    }
+
+    /// Telefon açılırken seçilen yol; telefon çıkarılınca ya da ayar değişince unutulur.
+    private static var opened: [String: Transport] = [:]
+
+    /// Oturumun istemcisi: telefon açılırken seçilen yolla. Telefon kullanılamıyorsa nil (neden: `problem`).
+    static func factory(for device: Device) -> (() -> any RemoteClient)? {
+        guard let transport = device.transport else { return nil }
+        opened[device.id] = transport
+        let id = device.id
+        switch transport {
+        case .adb: return { AndroidClient(id: id) }
+        case .mtp: return { MTPClient(id: id) }
+        }
+    }
+
+    /// Telefon neden açılamıyor: kullanıcıya ne yapacağı söylenir.
+    static func problem(for url: URL) -> String {
+        guard let device = device(for: url) else { return MTPText.notConnected }
+        let wantsADB = Preferences.androidConnection == .adb
+        if wantsADB || (Preferences.androidConnection == .automatic && device.mtp == nil && device.adbSerial != nil) {
+            if ADB.path == nil { return Android.adbMissing }
+            switch device.adbState {
+            case "unauthorized": return Android.unauthorized
+            case nil: return wantsADB ? Android.debuggingOff : MTPText.chooseFileTransfer
+            default: return Android.notReady
+            }
+        }
+        if device.mtp != nil, MTPLibrary.shared == nil { return MTPText.libraryMissing }
+        return MTPText.chooseFileTransfer
+    }
+
+    /// Kenar çubuğunda adın yanında: telefon neden açılamıyor (kısa).
+    static func hint(for device: Device) -> String? {
+        guard !device.isReady else { return nil }
+        if device.adbState == "unauthorized", Preferences.androidConnection != .mtp {
+            return String(localized: "telefonda izin bekleniyor", bundle: .live)
+        }
+        if Preferences.androidConnection == .adb {
+            return device.adbSerial == nil ? String(localized: "USB hata ayıklama kapalı", bundle: .live)
+                                           : String(localized: "hazır değil", bundle: .live)
+        }
+        return String(localized: "“Dosya aktarımı”nı seçin", bundle: .live)
+    }
+
+    /// Ayarlar ▸ Android telefon bağlantısı değişti: açık telefon oturumları kapanır, bir sonraki açılış yeni yolla olur.
+    static func connectionPreferenceChanged() {
+        for device in devices {
+            if let base = base(for: device) { RemoteSessions.disconnect(base) }
+            MTPDevice.close(device.id)
+        }
+        opened = [:]
+        NotificationCenter.default.post(name: didChange, object: nil)
+    }
+
     // MARK: Algılama
 
     nonisolated(unsafe) private static var port: IONotificationPortRef?
     private static var pending: Task<Void, Never>?
     private static var polling: Task<Void, Never>?
+    /// Telefon adları (MTP'den adı okumak telefonu kısa süre açar; bir kez yeter).
+    private static var names: [String: String] = [:]
 
-    /// USB'ye ADB arayüzü olan bir aygıt takılınca / çıkarılınca listeyi yeniler. adb yoksa hiçbir şey yapmaz;
-    /// telefon takılı değilse adb hiç çalıştırılmaz.
+    /// USB'ye bir aygıt takılınca / çıkarılınca telefon listesi yenilenir. Telefon takılı değilse adb hiç çalıştırılmaz.
     static func start() {
-        guard port == nil, ADB.path != nil else { return }
-        guard let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
+        guard port == nil, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
         self.port = port
         CFRunLoopAddSource(CFRunLoopGetMain(), IONotificationPortGetRunLoopSource(port).takeUnretainedValue(), .commonModes)
-        var found = 0
         for type in [kIOFirstMatchNotification, kIOTerminatedNotification] {
-            // ADB arayüzü: sınıf 0xFF, alt sınıf 0x42, protokol 1. Üreticiye özel sınıfta (0xFF) USB eşleştirmesi bu
-            // alanları üretici kimliği olmadan dikkate almaz; IOPropertyMatch ile özellik özellik karşılaştırılır.
-            let match = IOServiceMatching("IOUSBHostInterface") as NSMutableDictionary
-            match[kIOPropertyMatchKey] = ["bInterfaceClass": 255, "bInterfaceSubClass": 66, "bInterfaceProtocol": 1]
             var iterator: io_iterator_t = 0
-            let result = IOServiceAddMatchingNotification(port, type, match, { _, iterator in
+            let result = IOServiceAddMatchingNotification(port, type, IOServiceMatching("IOUSBHostDevice"), { _, iterator in
                 if AndroidDevices.drain(iterator) > 0 {
                     Task { @MainActor in AndroidDevices.scheduleRefresh() }
                 }
             }, nil, &iterator)
-            guard result == KERN_SUCCESS else { continue }
-            let count = drain(iterator)   // var olanlar; ayrıca bildirimi kurar
-            if type == kIOFirstMatchNotification { found = count }
+            if result == KERN_SUCCESS { _ = drain(iterator) }   // var olanlar; ayrıca bildirimi kurar
         }
-        if found > 0 { scheduleRefresh(after: 0) }
+        scheduleRefresh(after: 0)
     }
 
     nonisolated private static func drain(_ iterator: io_iterator_t) -> Int {
@@ -96,25 +174,59 @@ enum AndroidDevices {
     }
 
     static func refresh() async {
-        let list = await Task.detached { await ADB.listDevices() }.value
+        let usb = await Task.detached { USBPhones.scan() }.value
+        // adb yalnızca ADB arayüzlü bir telefon takılıysa ya da adb'de daha önce telefon görüldüyse (Wi-Fi) sorulur.
+        let askADB = ADB.path != nil && (usb.contains { $0.hasADB } || registry.all.contains { $0.adbSerial != nil })
+        let adb = askADB ? await Task.detached { await ADB.listDevices() }.value : []
+
+        var list: [Device] = []
+        for phone in usb where phone.hasADB || phone.hasMTP || phone.isAndroid {
+            let id = ADB.identifier(phone.serial)
+            let entry = adb.first { $0.serial == phone.serial || $0.id == id }
+            var device = Device(id: id, name: entry?.name ?? names[id] ?? phone.name, adbSerial: entry?.serial, adbState: entry?.state,
+                                mtp: phone.hasMTP ? MTPLocation(bus: phone.bus, address: phone.address) : nil)
+            device.chargingOnly = !phone.hasADB && !phone.hasMTP
+            list.append(device)
+        }
+        // Yalnızca Wi-Fi'den bağlı telefonlar (adb connect).
+        for entry in adb where !list.contains(where: { $0.id == entry.id || $0.adbSerial == entry.serial }) {
+            list.append(Device(id: entry.id, name: entry.name, adbSerial: entry.serial, adbState: entry.state))
+        }
+        for device in list where device.adbReady { names[device.id] = device.name }
+
+        // MTP'de adı bilinmeyen telefon: kısa süre açılıp adı okunur ("SAMSUNG_Android" yerine "Galaxy S9+").
+        for (index, device) in list.enumerated() where names[device.id] == nil && device.mtp != nil && device.adbSerial == nil {
+            if let name = await MTPDevice.session(for: device.id).friendlyName(at: device.mtp!) {
+                names[device.id] = name
+                list[index] = Device(id: device.id, name: name, adbSerial: device.adbSerial, adbState: device.adbState,
+                                     mtp: device.mtp, chargingOnly: device.chargingOnly)
+            }
+        }
+
         let old = registry.all
         registry.replace(list)
         if list != old {
-            // Çıkarılan telefonun oturumu kapanır.
-            for device in old where !list.contains(where: { $0.id == device.id && $0.isReady }) {
+            for device in old {
+                let now = list.first { $0.id == device.id }
+                // Çıkarılan telefonun oturumu kapanır; açıkken kullandığı yol kalktıysa da (ör. USB tercihi değişti).
+                let used = opened[device.id]
+                let gone = now == nil || (used == .mtp && now?.mtp == nil) || (used == .adb && now?.adbReady != true)
+                guard gone else { continue }
                 if let base = base(for: device) { RemoteSessions.disconnect(base) }
+                MTPDevice.close(device.id)
+                opened[device.id] = nil
             }
             NotificationCenter.default.post(name: didChange, object: nil)
         }
         // Telefonda "USB hata ayıklamaya izin ver" onayı beklenirken USB'de bir şey değişmez: onay gelene dek sorulur.
-        if list.contains(where: { !$0.isReady }) {
+        if list.contains(where: { $0.adbSerial != nil && !$0.adbReady }) {
             guard polling == nil else { return }
             polling = Task {
                 for _ in 0..<90 {
                     try? await Task.sleep(for: .seconds(2))
                     if Task.isCancelled { break }
                     await refresh()
-                    if !registry.all.contains(where: { !$0.isReady }) { break }
+                    if !registry.all.contains(where: { $0.adbSerial != nil && !$0.adbReady }) { break }
                 }
                 polling = nil
             }
@@ -130,6 +242,66 @@ enum AndroidDevices {
         var all: [Device] { lock.withLock { list } }
         func replace(_ devices: [Device]) { lock.withLock { list = devices } }
         func device(_ id: String) -> Device? { lock.withLock { list.first { $0.id == id } } }
+    }
+}
+
+/// USB'deki telefonlar (IOKit): seri numarası, adı, konumu ve hangi arayüzleri açık.
+enum USBPhones {
+    struct Phone: Sendable {
+        let serial: String
+        let name: String
+        let bus: UInt32
+        let address: UInt8
+        let hasADB: Bool
+        let hasMTP: Bool
+        /// Arayüzü olmasa da Android telefon (yalnızca şarj kipi): bilinen üretici ve "Android" adı.
+        let isAndroid: Bool
+    }
+
+    /// Android telefon üreten firmaların USB üretici kimlikleri (Google, Samsung, Xiaomi, Huawei, Motorola, OnePlus,
+    /// OPPO/realme, vivo, LG, Sony, HTC, Lenovo, ZTE, Nokia/HMD, ASUS, Nothing).
+    static let androidVendors: Set<Int> = [0x18D1, 0x04E8, 0x2717, 0x12D1, 0x22B8, 0x2A70, 0x22D9, 0x2D95, 0x1004, 0x0FCE,
+                                           0x0BB4, 0x17EF, 0x19D2, 0x2E04, 0x0B05, 0x2970]
+
+    static func scan() -> [Phone] {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOUSBHostDevice"), &iterator) == KERN_SUCCESS else { return [] }
+        defer { IOObjectRelease(iterator) }
+        var phones: [Phone] = []
+        while case let device = IOIteratorNext(iterator), device != 0 {
+            defer { IOObjectRelease(device) }
+            func property(_ entry: io_registry_entry_t, _ key: String) -> Any? {
+                IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+            }
+            guard let serial = property(device, "USB Serial Number") as? String, !serial.isEmpty,
+                  let location = property(device, "locationID") as? Int else { continue }
+            let vendor = property(device, "idVendor") as? Int ?? 0
+            let name = property(device, "USB Product Name") as? String ?? ""
+            let address = property(device, "USB Address") as? Int ?? 0
+            var hasADB = false, hasMTP = false
+            var children: io_iterator_t = 0
+            if IORegistryEntryCreateIterator(device, kIOServicePlane, IOOptionBits(kIORegistryIterateRecursively), &children) == KERN_SUCCESS {
+                while case let child = IOIteratorNext(children), child != 0 {
+                    defer { IOObjectRelease(child) }
+                    guard IOObjectConformsTo(child, "IOUSBHostInterface") != 0 else { continue }
+                    let cls = property(child, "bInterfaceClass") as? Int ?? -1
+                    let sub = property(child, "bInterfaceSubClass") as? Int ?? -1
+                    let proto = property(child, "bInterfaceProtocol") as? Int ?? -1
+                    let title = (property(child, "kUSBString") as? String ?? "").lowercased()
+                    if cls == 0xFF && sub == 0x42 && proto == 1 { hasADB = true }
+                    // Android'in MTP arayüzü üreticiye özel sınıfta ve adı "MTP" (PTP / "Görüntü aktarımı" sınıf 6'dır, dosyaları göstermez).
+                    if title.contains("mtp") { hasMTP = true }
+                }
+                IOObjectRelease(children)
+            }
+            let isAndroid = hasADB || hasMTP || (androidVendors.contains(vendor) && name.lowercased().contains("android"))
+            guard isAndroid else { continue }
+            let pretty = name.replacingOccurrences(of: "_", with: " ")
+            phones.append(Phone(serial: serial, name: pretty.isEmpty ? String(localized: "Android telefon", bundle: .live) : pretty,
+                                bus: UInt32(location >> 24), address: UInt8(clamping: address), hasADB: hasADB, hasMTP: hasMTP,
+                                isAndroid: isAndroid))
+        }
+        return phones
     }
 }
 
@@ -245,10 +417,18 @@ enum ADB {
         try await run(["-s", serial, "shell", command])
     }
 
+    struct Entry: Sendable {
+        let id: String
+        let serial: String
+        let name: String
+        let state: String
+        var isReady: Bool { state == "device" }
+    }
+
     /// `adb devices`: hazır telefonların seri numarası ve adı da sorulur. USB ile Wi-Fi'deki aynı telefon birleşir (USB öncelikli).
-    static func listDevices() async -> [AndroidDevices.Device] {
+    static func listDevices() async -> [Entry] {
         guard let result = try? await run(["devices"]), result.status == 0 else { return [] }
-        var found: [AndroidDevices.Device] = []
+        var found: [Entry] = []
         for line in result.text.split(whereSeparator: \.isNewline).dropFirst() {
             let parts = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
             guard parts.count >= 2 else { continue }
@@ -261,16 +441,16 @@ enum ADB {
                 let model = lines.count > 2 ? lines[2].replacingOccurrences(of: "_", with: " ") : ""
                 name = [device, model, name].first { !$0.isEmpty } ?? name
             }
-            found.append(AndroidDevices.Device(id: identifier(id), serial: serial, name: name, state: state))
+            found.append(Entry(id: identifier(id), serial: serial, name: name, state: state))
         }
-        var unique: [AndroidDevices.Device] = []
-        for device in found {
-            if let index = unique.firstIndex(where: { $0.id == device.id }) {
+        var unique: [Entry] = []
+        for entry in found {
+            if let index = unique.firstIndex(where: { $0.id == entry.id }) {
                 let current = unique[index]
-                let better = (device.isReady && !current.isReady) || (device.isReady == current.isReady && current.serial.contains(":") && !device.serial.contains(":"))
-                if better { unique[index] = device }
+                let better = (entry.isReady && !current.isReady) || (entry.isReady == current.isReady && current.serial.contains(":") && !entry.serial.contains(":"))
+                if better { unique[index] = entry }
             } else {
-                unique.append(device)
+                unique.append(entry)
             }
         }
         return unique
@@ -300,10 +480,10 @@ final class AndroidClient: RemoteClient, @unchecked Sendable {
     /// Telefonun şu anki adb seri adı (USB ile Wi-Fi arasında değişebilir).
     private func serial() throws -> String {
         guard let device = AndroidDevices.registry.device(id) else { throw FTPError.connectionFailed(Android.notConnected) }
-        guard device.isReady else {
-            throw FTPError.local(device.state == "unauthorized" ? Android.unauthorized : Android.notReady)
+        guard device.adbReady, let serial = device.adbSerial else {
+            throw FTPError.local(device.adbState == "unauthorized" ? Android.unauthorized : Android.notReady)
         }
-        return device.serial
+        return serial
     }
 
     func connect() async throws {
@@ -480,12 +660,12 @@ enum AndroidMedia {
                 return queued
             }
             for (id, paths) in batch {
-                guard let device = AndroidDevices.registry.device(id), device.isReady else { continue }
+                guard let device = AndroidDevices.registry.device(id), device.adbReady, let serial = device.adbSerial else { continue }
                 for chunk in stride(from: 0, to: paths.count, by: 40).map({ Array(paths[$0..<min($0 + 40, paths.count)]) }) {
                     let command = chunk.map {
                         "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d \(Android.quote(URL(fileURLWithPath: $0).absoluteString)) >/dev/null 2>&1"
                     }.joined(separator: "; ")
-                    _ = try? await ADB.shell(device.serial, command)
+                    _ = try? await ADB.shell(serial, command)
                 }
             }
         }
@@ -504,6 +684,9 @@ enum Android {
         String(localized: "Telefonda “USB hata ayıklamaya izin verilsin mi?” sorusunu onaylayın, sonra yeniden deneyin.", bundle: .live)
     }
     static var notReady: String { String(localized: "Telefon henüz hazır değil; birkaç saniye sonra yeniden deneyin.", bundle: .live) }
+    static var debuggingOff: String {
+        String(localized: "Ayarlar'da bağlantı yöntemi “Yalnızca ADB”: telefonda Geliştirici seçenekleri ▸ USB hata ayıklama açık olmalı. Açmak istemiyorsanız Ayarlar ▸ Genel ▸ Android telefon bağlantısı'nı Otomatik yapın.", bundle: .live)
+    }
 
     /// Windows'taki gibi dahili depolamanın adı (sekme başlığı, kenar çubuğu).
     static var internalStorageName: String { String(localized: "Dahili depolama", bundle: .live) }

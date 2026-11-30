@@ -625,7 +625,6 @@
 "MacNote++’ın en son sürümü indiriliyor…" = "MacNote++’ın en son sürümü indiriliyor…";
 
 /* Android telefon (ADB) */
-"%@ (telefonda izin bekleniyor)" = "%@ (telefonda izin bekleniyor)";
 "Android telefon" = "Android telefon";
 "Android telefona erişmek için adb gerekli. Terminalde: brew install android-platform-tools" = "Android telefona erişmek için adb gerekli. Terminalde: brew install android-platform-tools";
 "Bu %lld öğe telefondan kalıcı olarak silinsin mi?" = "Bu %lld öğe telefondan kalıcı olarak silinsin mi?";
@@ -643,3 +642,31 @@
 "Telefonla iletişim kurulamadı." = "Telefonla iletişim kurulamadı.";
 "“%@” telefondan kalıcı olarak silinsin mi?" = "“%@” telefondan kalıcı olarak silinsin mi?";
 "“%@” telefonuna bağlanılıyor…" = "“%@” telefonuna bağlanılıyor…";
+
+/* Android telefon (MTP) */
+"Dosya telefona gönderilemedi." = "Dosya telefona gönderilemedi.";
+"Dosya telefondan alınamadı." = "Dosya telefondan alınamadı.";
+"MTP kitaplığı yüklenemedi; uygulamayı yeniden kurun." = "MTP kitaplığı yüklenemedi; uygulamayı yeniden kurun.";
+"Telefon bağlı değil. Kabloyu ve telefondaki USB tercihinde “Dosya aktarımı”nın seçili olduğunu denetleyin." = "Telefon bağlı değil. Kabloyu ve telefondaki USB tercihinde “Dosya aktarımı”nın seçili olduğunu denetleyin.";
+"Telefon başka bir uygulamada açık (Android File Transfer, OpenMTP, Görüntü Yakalama gibi). O uygulamayı kapatıp yeniden deneyin." = "Telefon başka bir uygulamada açık (Android File Transfer, OpenMTP, Görüntü Yakalama gibi). O uygulamayı kapatıp yeniden deneyin.";
+"Telefonda klasör oluşturulamadı." = "Telefonda klasör oluşturulamadı.";
+"Telefonda silinemedi." = "Telefonda silinemedi.";
+"Telefonda taşınamadı." = "Telefonda taşınamadı.";
+"Telefonda yeniden adlandırılamadı." = "Telefonda yeniden adlandırılamadı.";
+"Telefondaki klasör okunamadı." = "Telefondaki klasör okunamadı.";
+
+/* Android telefon (bağlantı seçimi) */
+"Android telefon bağlantısı" = "Android telefon bağlantısı";
+"Ayarlar'da bağlantı yöntemi “Yalnızca ADB”: telefonda Geliştirici seçenekleri ▸ USB hata ayıklama açık olmalı. Açmak istemiyorsanız Ayarlar ▸ Genel ▸ Android telefon bağlantısı'nı Otomatik yapın." = "Ayarlar'da bağlantı yöntemi “Yalnızca ADB”: telefonda Geliştirici seçenekleri ▸ USB hata ayıklama açık olmalı. Açmak istemiyorsanız Ayarlar ▸ Genel ▸ Android telefon bağlantısı'nı Otomatik yapın.";
+"Bağlantı: %@" = "Bağlantı: %@";
+"hazır değil" = "hazır değil";
+"Otomatik (önerilen)" = "Otomatik (önerilen)";
+"Otomatik: telefonda USB hata ayıklama açık ve Mac'te adb kuruluysa ADB (daha hızlı, dosya tarihleri korunur), değilse MTP. MTP için telefondaki USB bildiriminden “Dosya aktarımı”nı seçmek yeterlidir." = "Otomatik: telefonda USB hata ayıklama açık ve Mac'te adb kuruluysa ADB (daha hızlı, dosya tarihleri korunur), değilse MTP. MTP için telefondaki USB bildiriminden “Dosya aktarımı”nı seçmek yeterlidir.";
+"Telefon yalnızca şarj oluyor. Telefondaki USB bildirimine dokunup “Dosya aktarımı”nı seçin." = "Telefon yalnızca şarj oluyor. Telefondaki USB bildirimine dokunup “Dosya aktarımı”nı seçin.";
+"telefonda izin bekleniyor" = "telefonda izin bekleniyor";
+"USB hata ayıklama kapalı" = "USB hata ayıklama kapalı";
+"Yalnızca ADB" = "Yalnızca ADB";
+"Yalnızca MTP" = "Yalnızca MTP";
+"“Dosya aktarımı”nı seçin" = "“Dosya aktarımı”nı seçin";
+"Telefonda “Telefon verilerine erişime izin verilsin mi?” sorusunu onaylayın, sonra Yenile (F5)." = "Telefonda “Telefon verilerine erişime izin verilsin mi?” sorusunu onaylayın, sonra Yenile (F5).";
+"Telefon dosyalarını göstermiyor. Telefonun kilidini açın ve telefondaki USB bildiriminden “Dosya aktarımı”nı seçin, sonra Yenile (F5)." = "Telefon dosyalarını göstermiyor. Telefonun kilidini açın ve telefondaki USB bildiriminden “Dosya aktarımı”nı seçin, sonra Yenile (F5).";

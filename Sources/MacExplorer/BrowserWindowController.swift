@@ -703,7 +703,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                 print("   ", item.isDirectory ? "[klasör]" : "[dosya] ", item.name, item.size.map { "\($0) bayt" } ?? "", item.kind, "|", item.url.absoluteString)
             }
         case "wait": break
-        case "phones?": print("Telefonlar:", AndroidDevices.devices.map { "\($0.name) [\($0.state)]" })
+        case "cancel-transfer":   // açık kopyalama pencerelerinde İptal
+            for window in NSApp.windows { (window.windowController as? TransferProgressPanel)?.perform(Selector(("cancelClicked"))) }
+        case "mtp?": print("MTP:", MTPLibrary.shared.map { $0.debugSummary() } ?? ["kitaplık yüklenemedi"])
+        case "usb?": print("USB:", USBPhones.scan().map { "\($0.name) \($0.serial) adb=\($0.hasADB) mtp=\($0.hasMTP) android=\($0.isAndroid) \($0.bus):\($0.address)" })
+        case "phones?":
+            print("Telefonlar:", AndroidDevices.devices.map {
+                "\($0.name) [\($0.state)] adb=\($0.adbState ?? "-") mtp=\($0.mtp.map { "\($0.bus):\($0.address)" } ?? "-") ipucu=\(AndroidDevices.hint(for: $0) ?? "-")"
+            }, "| açık:", AndroidDevices.devices.compactMap { d in AndroidDevices.home(for: d).flatMap { AndroidDevices.activeTransport(for: $0)?.rawValue } })
         case "preview": togglePreviewPane(nil)
         case "makeiso": pane.makeDiskImage(.iso)
         case "makedmg": pane.makeDiskImage(.dmg)
@@ -768,13 +775,14 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                 func buttons(_ v: NSView) -> [NSButton] { ((v as? NSButton).map { [$0] } ?? []) + v.subviews.flatMap(buttons) }
                 sheet.contentView.map(buttons)?.first { $0.title == title }?.performClick(nil)
             }
-            // Android telefon (ilk hazır telefon): android:/storage/emulated/0/Download
+            // Android telefon (ilk hazır telefon, Ayarlar'daki yolla): android:/storage/emulated/0/Download
             if step.hasPrefix("android:") {
                 let path = String(step.dropFirst(8))
                 Task { [weak self] in
                     if AndroidDevices.devices.isEmpty { await AndroidDevices.refresh() }
                     print("Telefonlar:", AndroidDevices.devices.map { "\($0.name) [\($0.state)] \($0.id)" })
-                    guard let device = AndroidDevices.devices.first(where: \.isReady), let base = AndroidDevices.base(for: device) else { return }
+                    guard let device = AndroidDevices.devices.first(where: \.isReady) ?? AndroidDevices.devices.first,
+                          let base = AndroidDevices.base(for: device) else { return }
                     self?.pane.navigate(to: RemoteURL.replacingPath(base, with: path))
                 }
             }

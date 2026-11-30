@@ -8,6 +8,9 @@ CONFIG="${1:-release}"
 ARCH_FLAGS=()
 if [[ "${UNIVERSAL:-0}" == "1" ]]; then ARCH_FLAGS=(--arch arm64 --arch x86_64); fi
 
+# Android MTP kitaplıkları (libmtp, libusb; LGPL-2.1): yoksa kaynaktan derlenir (bir kez, ~1 dk).
+scripts/build_libmtp.sh
+
 echo "▸ Derleniyor ($CONFIG)…"
 swift build -c "$CONFIG" ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"}
 BIN="$(swift build -c "$CONFIG" ${ARCH_FLAGS[@]+"${ARCH_FLAGS[@]}"} --show-bin-path)/MacExplorer"
@@ -18,6 +21,10 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/MacExplorer"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 cp LICENSE "$APP/Contents/Resources/LICENSE"
+# Uygulama libmtp'yi çalışırken buradan yükler (bkz. MTPLibrary.swift). LGPL: kitaplıklar ayrı dosyadır, lisansları yanında.
+mkdir -p "$APP/Contents/Frameworks" "$APP/Contents/Resources/ThirdParty"
+cp build/vendor/lib/libmtp.9.dylib build/vendor/lib/libusb-1.0.0.dylib "$APP/Contents/Frameworks/"
+cp Resources/ThirdPartyNotices.txt build/vendor/licenses/*.txt "$APP/Contents/Resources/ThirdParty/"
 # Çeviriler: Türkçe kaynak dil, İngilizce çeviri (bkz. scripts/check_strings.sh)
 cp -R Resources/*.lproj "$APP/Contents/Resources/"
 
@@ -50,11 +57,16 @@ if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-identity -p codesigning | grep
   SIGN_IDENTITY="$SIGN_NAME"
 fi
 # Developer ID (yayım): Apple onayı için hardened runtime ve zaman damgası gerekir (bkz. RELEASING.md).
+# İçteki kitaplıklar önce, aynı kimlikle imzalanır (hardened runtime yalnızca aynı ekibin kitaplığını yükletir).
 if [[ "${SIGN_IDENTITY:-}" == "Developer ID Application: "* ]]; then
-  codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp "$APP"
+  SIGN_FLAGS=(--options runtime --timestamp)
 else
-  codesign --force --sign "${SIGN_IDENTITY:--}" --timestamp=none "$APP"
+  SIGN_FLAGS=(--timestamp=none)
 fi
+for LIB in "$APP"/Contents/Frameworks/*.dylib; do
+  codesign --force --sign "${SIGN_IDENTITY:--}" "${SIGN_FLAGS[@]}" "$LIB"
+done
+codesign --force --sign "${SIGN_IDENTITY:--}" "${SIGN_FLAGS[@]}" "$APP"
 touch "$APP"   # Dock ve Finder simge önbelleği yenilensin
 echo "✔ Hazır: $APP"
 

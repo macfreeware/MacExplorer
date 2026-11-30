@@ -1155,7 +1155,7 @@ final class PaneViewController: NSViewController {
                     outcome = .failure(error.localizedDescription)
                 }
             } else {
-                outcome = .failure(AndroidDevices.isAndroid(url) ? Android.notConnected
+                outcome = .failure(AndroidDevices.isAndroid(url) ? AndroidDevices.problem(for: url)
                                    : String(localized: "Sunucuya bağlanılamadı. Yenile (F5) ile yeniden deneyebilirsiniz.", bundle: .live))
             }
             guard generation == self.loadGeneration else { return }
@@ -1277,6 +1277,10 @@ final class PaneViewController: NSViewController {
             if !sizes.isEmpty {
                 text += "  " + ByteCountFormatter.string(fromByteCount: sizes.reduce(0, +), countStyle: .file)
             }
+        }
+        // Telefonda: hangi yolla bağlı (MTP'de dosya tarihleri korunmaz, kullanıcı farkı bilsin).
+        if let transport = AndroidDevices.activeTransport(for: tab.url) {
+            text += "     " + String(localized: "Bağlantı: \(transport.rawValue)", bundle: .live)
         }
         statusLabel.stringValue = text
         NotificationCenter.default.post(name: Self.selectionDidChange, object: self)

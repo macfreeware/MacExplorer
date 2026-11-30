@@ -14,6 +14,8 @@ final class SidebarNode: NSObject {
     var isConnectAction = false
     /// Bağlı ağ diski ya da çıkarılabilir disk (sağ tık ▸ Çıkar).
     var isEjectable = false
+    /// Satırın üzerinde beklenince (ör. telefonun neden açılamadığı; dar kenar çubuğunda ad kısalır).
+    var toolTip: String?
 
     init(title: String, url: URL? = nil, symbol: String? = nil, children: [SidebarNode] = []) {
         self.title = title
@@ -134,8 +136,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         // USB'den bağlı Android telefonlar (Windows'taki gibi bu bilgisayarın altında).
         let phones = AndroidDevices.devices.compactMap { device -> SidebarNode? in
             guard let url = device.isReady ? AndroidDevices.home(for: device) : AndroidDevices.base(for: device) else { return nil }
-            let title = device.isReady ? device.name : String(localized: "\(device.name) (telefonda izin bekleniyor)", bundle: .live)
-            return SidebarNode(title: title, url: url, symbol: "smartphone")
+            let title = AndroidDevices.hint(for: device).map { "\(device.name) (\($0))" } ?? device.name
+            let node = SidebarNode(title: title, url: url, symbol: "smartphone")
+            node.toolTip = device.isReady ? nil : AndroidDevices.problem(for: url)
+            return node
         }
 
         // Kayıtlı sunucular ve en altta "Sunucuya Bağlan…"
@@ -220,6 +224,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         let id = NSUserInterfaceItemIdentifier(node.isSection ? "HeaderCell" : "DataCell")
         let cell = outlineView.makeView(withIdentifier: id, owner: self) as? NSTableCellView ?? makeCell(id, withIcon: !node.isSection)
         cell.textField?.stringValue = node.title
+        cell.toolTip = node.toolTip
         if let symbol = node.symbol {
             cell.imageView?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: node.title)?
                 .withSymbolConfiguration(.init(pointSize: 16, weight: .regular))

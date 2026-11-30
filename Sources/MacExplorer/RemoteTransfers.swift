@@ -57,6 +57,29 @@ enum RemoteTransfers {
         }
     }
 
+    /// Önizleme için önbellekteki kopya (ilerleme penceresi açılmaz). Aynı boyutta kopya varsa yeniden indirilmez.
+    static func previewCopy(_ url: URL, size: Int64) async -> URL? {
+        let folder = cacheFolder(for: url.deletingLastPathComponent())
+        let local = folder.appendingPathComponent(url.lastPathComponent)
+        if let existing = try? FileManager.default.attributesOfItem(atPath: local.path)[.size] as? Int64, existing == size { return local }
+        guard let connection = await RemoteSessions.connection(for: url, window: nil) else { return nil }
+        let client = connection.makeClient()
+        let partial = folder.appendingPathComponent(".\(UUID().uuidString).part")
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try await client.connect()
+            try await client.download(RemoteURL.path(of: url), to: partial) { _ in }
+            try? FileManager.default.removeItem(at: local)
+            try FileManager.default.moveItem(at: partial, to: local)
+            await client.disconnect()
+            return local
+        } catch {
+            try? FileManager.default.removeItem(at: partial)
+            await client.disconnect()
+            return nil
+        }
+    }
+
     /// ~/Library/Caches/MacExplorer/Uzak/<sunucu>/<yol>
     private static func cacheFolder(for remoteDirectory: URL) -> URL {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]

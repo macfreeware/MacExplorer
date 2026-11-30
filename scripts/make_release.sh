@@ -74,6 +74,24 @@ codesign --verify --deep --strict "$CHECK/MacExplorer.app"
 [[ "$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$CHECK/MacExplorer.app/Contents/Info.plist")" == "$VERSION" ]]
 # Denetimler çıktıyı önce değişkene alır: pipefail altında grep -q erken çıkınca sol taraf SIGPIPE ile başarısız sayılır.
 SIGNATURE=$(codesign -dvv "$CHECK/MacExplorer.app" 2>&1)
+# Android MTP kitaplıkları (bkz. scripts/build_libmtp.sh): ikisi de pakette, evrensel ve uygulamayla aynı imzalı olmalı.
+# Hardened runtime başka ekibin kitaplığını yüklemez; imza tutmazsa MTP sessizce çalışmaz.
+APP_TEAM=$(grep '^TeamIdentifier=' <<<"$SIGNATURE" || true)
+for LIB in libmtp.9.dylib libusb-1.0.0.dylib; do
+  FILE="$CHECK/MacExplorer.app/Contents/Frameworks/$LIB"
+  [[ -f "$FILE" ]] || { echo "✘ Pakette $LIB yok" >&2; exit 1; }
+  ARCHS=$(lipo -archs "$FILE")
+  [[ "$ARCHS" == *arm64* && "$ARCHS" == *x86_64* ]] || { echo "✘ $LIB evrensel değil ($ARCHS)" >&2; exit 1; }
+  LIB_SIGNATURE=$(codesign -dvv "$FILE" 2>&1)
+  if [[ "$(grep '^TeamIdentifier=' <<<"$LIB_SIGNATURE" || true)" != "$APP_TEAM" ]]; then
+    echo "✘ $LIB uygulamayla aynı imzalı değil" >&2
+    exit 1
+  fi
+  if [[ $PUBLISH == 1 ]] && { ! grep -qF "Authority=$SIGN_IDENTITY" <<<"$LIB_SIGNATURE" || ! grep -q "runtime" <<<"$LIB_SIGNATURE"; }; then
+    echo "✘ $LIB $SIGN_IDENTITY ve hardened runtime ile imzalı değil" >&2
+    exit 1
+  fi
+done
 if [[ $PUBLISH == 1 ]]; then
   # İmza hep aynı Developer ID'den olmalı: macOS Gizlilik izinlerini imzaya bağlar, imza değişirse izinler yeniden sorulur.
   if ! grep -qF "Authority=$SIGN_IDENTITY" <<<"$SIGNATURE" || ! grep -q "runtime" <<<"$SIGNATURE"; then

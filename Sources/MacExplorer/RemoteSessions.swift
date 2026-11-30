@@ -114,8 +114,10 @@ enum RemoteSessions {
         if AndroidDevices.isAndroid(url) {
             // Oturum geri yüklendi ya da telefon yeni takıldı: liste henüz okunmamış olabilir.
             if AndroidDevices.device(for: url) == nil { await AndroidDevices.refresh() }
-            guard let device = AndroidDevices.device(for: url), let base = AndroidDevices.base(for: device) else { return nil }
-            register(android: device, base: base)
+            // Yol (ADB ya da MTP) telefon açılırken seçilir; kullanılamıyorsa nil (neden: AndroidDevices.problem).
+            guard let device = AndroidDevices.device(for: url), let base = AndroidDevices.base(for: device),
+                  let factory = AndroidDevices.factory(for: device) else { return nil }
+            register(phone: base, name: device.name, factory: factory)
             return connections[RemoteURL.serverKey(base)]
         }
         let server = savedServer(matching: url) ?? ServerBookmark(address: url.absoluteString)
@@ -153,10 +155,11 @@ enum RemoteSessions {
     }
 
     /// Android telefon oturumu (bkz. AndroidDevices). Adres, telefonun adı değişse de kimlikten bulunur.
-    static func register(android device: AndroidDevices.Device, base: URL) {
+    /// Telefon oturumu, verilen istemciyle (ADB ya da MTP).
+    static func register(phone base: URL, name: String, factory: @escaping () -> any RemoteClient) {
         let key = RemoteURL.serverKey(base)
         guard connections[key] == nil else { return }
-        connections[key] = RemoteConnection(base: base, name: device.name) { AndroidClient(id: device.id) }
+        connections[key] = RemoteConnection(base: base, name: name, factory: factory)
     }
 
     // MARK: Bağlanma

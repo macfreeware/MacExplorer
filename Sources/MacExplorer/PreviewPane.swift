@@ -116,12 +116,19 @@ final class PreviewPaneController: NSViewController {
         if selection.count == 1, let item = selection.first {
             titleLabel.stringValue = item.displayName
             let canPreview = !item.url.isRemote && !item.isDirectory
-            if canPreview, (UTType(filenameExtension: item.url.pathExtension)?.conforms(to: .image)) == true {
-                showPhoto(item.url, icon: icon(for: item), generation: generation)
-            } else if canPreview, (UTType(filenameExtension: item.url.pathExtension)?.conforms(to: .audiovisualContent)) == true {
-                showMedia(item.url, icon: icon(for: item), generation: generation)
+            if canPreview {
+                preview(item.url, icon: icon(for: item), generation: generation)
+            } else if Self.previewsRemotely(item) {
+                // Telefon USB'de, yakında: dosya önbelleğe sessizce alınıp gösterilir (sunucudaki dosyalar indirilmez).
+                showQuickLook(nil, icon: icon(for: item))
+                let url = item.url, icon = icon(for: item)
+                Task { [weak self] in
+                    guard let local = await RemoteTransfers.previewCopy(url, size: item.size ?? 0),
+                          let self, generation == self.generation else { return }
+                    self.preview(local, icon: icon, generation: generation)
+                }
             } else {
-                showQuickLook(canPreview ? item.url : nil, icon: icon(for: item))
+                showQuickLook(nil, icon: icon(for: item))
             }
             setRows(basicRows(item))
             guard !item.url.isRemote else { return }
@@ -162,6 +169,23 @@ final class PreviewPaneController: NSViewController {
     }
 
     /// Resmin önizlemesi: önce simge, küçük resim hazır olunca o (en çok 1600 piksel, yönü düzeltilmiş).
+    /// Bu Mac'teki dosya: fotoğraf, ses ve video kendi görünümünde, diğerleri Quick Look ile.
+    private func preview(_ url: URL, icon: NSImage, generation: Int) {
+        let type = UTType(filenameExtension: url.pathExtension)
+        if type?.conforms(to: .image) == true {
+            showPhoto(url, icon: icon, generation: generation)
+        } else if type?.conforms(to: .audiovisualContent) == true {
+            showMedia(url, icon: icon, generation: generation)
+        } else {
+            showQuickLook(url, icon: icon)
+        }
+    }
+
+    /// Telefondaki (ADB / MTP) küçük dosyalar önizlenir; büyükleri (uzun videolar) indirmek seçimi yavaşlatırdı.
+    private static func previewsRemotely(_ item: FileItem) -> Bool {
+        AndroidDevices.isAndroid(item.url) && !item.isDirectory && (item.size ?? 0) <= 30_000_000
+    }
+
     private func showPhoto(_ url: URL, icon: NSImage, generation: Int) {
         showQuickLook(nil, icon: icon)
         let scale = view.window?.backingScaleFactor ?? 2

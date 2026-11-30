@@ -615,7 +615,6 @@
 "MacNote++’ın en son sürümü indiriliyor…" = "Downloading the latest MacNote++…";
 
 /* Android telefon (ADB) */
-"%@ (telefonda izin bekleniyor)" = "%@ (waiting for permission on the phone)";
 "Android telefon" = "Android phone";
 "Android telefona erişmek için adb gerekli. Terminalde: brew install android-platform-tools" = "adb is required to access an Android phone. In Terminal: brew install android-platform-tools";
 "Bu %lld öğe telefondan kalıcı olarak silinsin mi?" = "Permanently delete these %lld items from the phone?";
@@ -633,3 +632,31 @@
 "Telefonla iletişim kurulamadı." = "Couldn't communicate with the phone.";
 "“%@” telefondan kalıcı olarak silinsin mi?" = "Permanently delete “%@” from the phone?";
 "“%@” telefonuna bağlanılıyor…" = "Connecting to the phone “%@”…";
+
+/* Android telefon (MTP) */
+"Dosya telefona gönderilemedi." = "Couldn't send the file to the phone.";
+"Dosya telefondan alınamadı." = "Couldn't get the file from the phone.";
+"MTP kitaplığı yüklenemedi; uygulamayı yeniden kurun." = "The MTP library couldn't be loaded; reinstall the app.";
+"Telefon bağlı değil. Kabloyu ve telefondaki USB tercihinde “Dosya aktarımı”nın seçili olduğunu denetleyin." = "The phone isn't connected. Check the cable and that “File transfer” is selected in the phone's USB preferences.";
+"Telefon başka bir uygulamada açık (Android File Transfer, OpenMTP, Görüntü Yakalama gibi). O uygulamayı kapatıp yeniden deneyin." = "The phone is open in another app (such as Android File Transfer, OpenMTP or Image Capture). Quit that app and try again.";
+"Telefonda klasör oluşturulamadı." = "Couldn't create the folder on the phone.";
+"Telefonda silinemedi." = "Couldn't delete on the phone.";
+"Telefonda taşınamadı." = "Couldn't move on the phone.";
+"Telefonda yeniden adlandırılamadı." = "Couldn't rename on the phone.";
+"Telefondaki klasör okunamadı." = "Couldn't read the folder on the phone.";
+
+/* Android telefon (bağlantı seçimi) */
+"Android telefon bağlantısı" = "Android phone connection";
+"Ayarlar'da bağlantı yöntemi “Yalnızca ADB”: telefonda Geliştirici seçenekleri ▸ USB hata ayıklama açık olmalı. Açmak istemiyorsanız Ayarlar ▸ Genel ▸ Android telefon bağlantısı'nı Otomatik yapın." = "The connection method in Settings is “ADB only”: turn on Developer options ▸ USB debugging on the phone. If you'd rather not, set Settings ▸ General ▸ Android phone connection to Automatic.";
+"Bağlantı: %@" = "Connection: %@";
+"hazır değil" = "not ready";
+"Otomatik (önerilen)" = "Automatic (recommended)";
+"Otomatik: telefonda USB hata ayıklama açık ve Mac'te adb kuruluysa ADB (daha hızlı, dosya tarihleri korunur), değilse MTP. MTP için telefondaki USB bildiriminden “Dosya aktarımı”nı seçmek yeterlidir." = "Automatic: ADB if USB debugging is on and adb is installed on the Mac (faster, keeps file dates), otherwise MTP. For MTP, just choose “File transfer” in the phone's USB notification.";
+"Telefon yalnızca şarj oluyor. Telefondaki USB bildirimine dokunup “Dosya aktarımı”nı seçin." = "The phone is only charging. Tap the USB notification on the phone and choose “File transfer”.";
+"telefonda izin bekleniyor" = "waiting for permission on the phone";
+"USB hata ayıklama kapalı" = "USB debugging off";
+"Yalnızca ADB" = "ADB only";
+"Yalnızca MTP" = "MTP only";
+"“Dosya aktarımı”nı seçin" = "choose “File transfer”";
+"Telefonda “Telefon verilerine erişime izin verilsin mi?” sorusunu onaylayın, sonra Yenile (F5)." = "On the phone, accept “Allow access to phone data?”, then Refresh (F5).";
+"Telefon dosyalarını göstermiyor. Telefonun kilidini açın ve telefondaki USB bildiriminden “Dosya aktarımı”nı seçin, sonra Yenile (F5)." = "The phone isn't showing its files. Unlock the phone and choose “File transfer” in its USB notification, then Refresh (F5).";

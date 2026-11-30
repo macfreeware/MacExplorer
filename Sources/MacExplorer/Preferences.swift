@@ -53,6 +53,14 @@ enum SizeDisplay: String, CaseIterable {
     }
 }
 
+/// Android telefona hangi yolla bağlanılır (Ayarlar ▸ Genel).
+enum AndroidConnection: String, CaseIterable {
+    /// ADB hazırsa ADB (hızlı, tarihler korunur), değilse MTP ("Dosya aktarımı"). Önerilen.
+    case automatic
+    case mtp
+    case adb
+}
+
 enum Preferences {
     enum Key {
         static let keyboardMode = "keyboardMode"
@@ -69,6 +77,7 @@ enum Preferences {
         static let searchSubfolders = "searchSubfolders"
         static let previewPaneWidth = "previewPaneWidth"
         static let sizeDisplay = "sizeDisplay"
+        static let androidConnection = "androidConnection"
         static let columnWidths = "columnWidths"
         static let selectIncludesFolders = "selectIncludesFolders"
         static let updateAutoCheck = "updateAutoCheck"
@@ -102,6 +111,10 @@ enum Preferences {
 
     /// Geniş pencerede "Ad" sütunu en çok bu kadar genişler; diğer sütunlar en sağa kaçmaz (Windows Gezgini gibi).
     static let defaultNameWidth: CGFloat = 480
+
+    static var androidConnection: AndroidConnection {
+        AndroidConnection(rawValue: UserDefaults.standard.string(forKey: Key.androidConnection) ?? "") ?? .automatic
+    }
 
     static var sizeDisplay: SizeDisplay {
         SizeDisplay(rawValue: UserDefaults.standard.string(forKey: Key.sizeDisplay) ?? "") ?? .automatic

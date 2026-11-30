@@ -14,9 +14,12 @@ let package = Package(
     targets: [
         // Arayüzden bağımsız çekirdek: klasör okuma, sıralama, gezinme geçmişi, klasör izleme.
         .target(name: "MacExplorerCore"),
+        // Android MTP: libmtp'nin yalnızca başlığı; kitaplık çalışırken yüklenir (scripts/build_libmtp.sh).
+        .target(name: "CMTP"),
         // AppKit arayüzü.
         .executableTarget(name: "MacExplorer", dependencies: [
             "MacExplorerCore",
+            "CMTP",
             .product(name: "FTPKit", package: "maczilla"),
         ]),
         .testTarget(name: "MacExplorerCoreTests", dependencies: ["MacExplorerCore"]),
