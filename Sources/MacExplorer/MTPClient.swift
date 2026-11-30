@@ -1,7 +1,9 @@
+import AppKit
 import CMTP
 import FTPKit
 import Foundation
 import MacExplorerCore
+import UniformTypeIdentifiers
 
 /// MTP (telefonda "Dosya aktarımı") ile açık bir telefon oturumu. Bir telefona aynı anda tek MTP oturumu açılabilir ve
 /// libmtp iş parçacığı güvenli değildir: gezinme ve aktarımlar (her biri kendi MTPClient'ıyla) aynı oturumu paylaşır,
@@ -245,6 +247,68 @@ final class MTPDevice: @unchecked Sendable {
     func remember(_ path: String, _ entry: Entry) { objects[RemoteURL.clean(path)] = entry }
 
     static func identifier(_ serial: String) -> String { ADB.identifier(serial) }
+
+    /// Telefonun kendi küçük resmi (fotoğraf ve videolarda Android hazırlar; JPEG). İstenmiyorsa (hücre başka öğeye geçti)
+    /// sırası gelince atlanır: klasör değişince eski istekler yenilerin önünü tıkamasın.
+    func thumbnail(path: String, wanted: @escaping @Sendable () -> Bool) async -> Data? {
+        let clean = RemoteURL.clean(path)
+        return try? await run { session, library, device -> Data? in
+            guard wanted(), let entry = try session.lookup(clean, library, device), !entry.isDirectory else { return nil }
+            var data: UnsafeMutablePointer<UInt8>?
+            var size: UInt32 = 0
+            guard library.thumbnail(device, entry.id, &data, &size) == 0, let data, size > 0 else {
+                library.clearErrorStack(device)   // küçük resmi olmayan dosya: hata değil
+                return nil
+            }
+            defer { free(data) }
+            return Data(bytes: data, count: Int(size))
+        }
+    }
+}
+
+/// Telefondaki fotoğraf ve videoların küçük resimleri (simge görünümleri). Telefon ADB ile açık olsa da USB'de MTP
+/// arayüzü varsa oradan alınır; adresler iki yolda da aynıdır. Dosya indirilmez.
+enum PhoneThumbnails {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var wanted: [String: Int] = [:]
+
+    static func supports(_ url: URL) -> Bool {
+        guard AndroidDevices.isAndroid(url), let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        return type.conforms(to: .image) || type.conforms(to: .movie)
+    }
+
+    /// MTP ile küçük resim alınabilecek telefonun kimliği.
+    static func device(for url: URL) -> String? {
+        guard MTPLibrary.shared != nil, let device = AndroidDevices.device(for: url), device.mtp != nil else { return nil }
+        return device.id
+    }
+
+    @MainActor
+    static func load(_ url: URL, device: String, completion: @escaping @MainActor (NSImage) -> Void) {
+        let key = url.absoluteString
+        lock.withLock { wanted[key, default: 0] += 1 }
+        Task {
+            let data = await MTPDevice.session(for: device).thumbnail(path: RemoteURL.path(of: url)) {
+                lock.withLock { (wanted[key] ?? 0) > 0 }
+            }
+            let stillWanted = lock.withLock { () -> Bool in
+                let count = wanted[key] ?? 0
+                if count <= 1 { wanted[key] = nil } else { wanted[key] = count - 1 }
+                return count > 0
+            }
+            guard stillWanted, let data, let image = NSImage(data: data) else { return }
+            completion(image)
+        }
+    }
+
+    /// Hücre başka öğeye geçti ya da havuza döndü.
+    static func cancel(_ url: URL) {
+        let key = url.absoluteString
+        lock.withLock {
+            let count = wanted[key] ?? 0
+            if count <= 1 { wanted[key] = nil } else { wanted[key] = count - 1 }
+        }
+    }
 }
 
 /// Telefonla MTP üzerinden konuşan "istemci" (bkz. AndroidClient: aynı adresler, ADB ile).

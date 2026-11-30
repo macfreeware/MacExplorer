@@ -200,8 +200,16 @@ final class FileIconItem: NSCollectionViewItem {
     /// Havuza dönen öğe eski resmi tutmasın: büyük küçük resimler görünüm küçülünce de bellekte kalıyordu.
     override func prepareForReuse() {
         super.prepareForReuse()
+        cancelPhoneThumbnail()
         url = nil
         imageView?.image = nil
+    }
+
+    /// Telefondan istenen küçük resim artık gerekmiyor (bkz. PhoneThumbnails).
+    private var phoneThumbnail: URL?
+    private func cancelPhoneThumbnail() {
+        if let phoneThumbnail { PhoneThumbnails.cancel(phoneThumbnail) }
+        phoneThumbnail = nil
     }
 
     override func loadView() {
@@ -232,11 +240,13 @@ final class FileIconItem: NSCollectionViewItem {
         view.alphaValue = cut ? 0.45 : 1
         imageView?.alphaValue = item.isHidden ? 0.5 : 1
         imageView?.image = Thumbnails.icon(for: item.url, size: mode.iconSize)
+        cancelPhoneThumbnail()
         if mode.iconSize >= 48 && !item.isDirectory {
-            Thumbnails.thumbnail(for: item.url, size: mode.iconSize) { [weak self] image in
+            let requested = Thumbnails.thumbnail(for: item.url, size: mode.iconSize) { [weak self] image in
                 guard let self, self.url == item.url, self.mode == mode else { return }
                 self.imageView?.image = image
             }
+            if requested { phoneThumbnail = item.url }
         }
     }
 }
@@ -317,11 +327,24 @@ enum Thumbnails {
     }
 
     /// Dosyanın içeriğinden küçük resim (resim, PDF, video …); yoksa çağrılmaz, simge kalır.
-    static func thumbnail(for url: URL, size: CGFloat, completion: @escaping (NSImage) -> Void) {
-        guard !url.isRemote else { return }   // sunucudaki dosyanın içeriği indirilmeden okunamaz
+    /// Telefondan istek başlatıldıysa true döner (görünmez olunca `PhoneThumbnails.cancel` ile iptal edilir).
+    @discardableResult
+    static func thumbnail(for url: URL, size: CGFloat, completion: @escaping (NSImage) -> Void) -> Bool {
+        if url.isRemote {
+            // Sunucudaki dosyanın içeriği indirilmeden okunamaz; telefonda fotoğraf ve videoların küçük resmini telefon verir.
+            guard PhoneThumbnails.supports(url), let device = PhoneThumbnails.device(for: url) else { return false }
+            let cache = cache(for: size)
+            let key = "thumb|\(Int(size))|\(url.absoluteString)" as NSString
+            if let cached = cache.object(forKey: key) { completion(cached); return false }
+            PhoneThumbnails.load(url, device: device) { image in
+                cache.setObject(image, forKey: key, cost: cost(of: image, fallbackSize: size))
+                completion(image)
+            }
+            return true
+        }
         let cache = cache(for: size)
         let key = "thumb|\(Int(size))|\(url.path)"
-        if let cached = cache.object(forKey: key as NSString) { return completion(cached) }
+        if let cached = cache.object(forKey: key as NSString) { completion(cached); return false }
         let scale = NSScreen.main?.backingScaleFactor ?? 2
         let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: scale,
                                                    representationTypes: .thumbnail)
@@ -334,6 +357,7 @@ enum Thumbnails {
                 }
             }
         }
+        return false
     }
 
     static func clear() {
