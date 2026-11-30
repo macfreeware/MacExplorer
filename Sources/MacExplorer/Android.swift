@@ -153,33 +153,91 @@ enum ADB {
     }
 
     /// adb'yi çalıştırır; görev iptal edilirse süreç sonlandırılır.
+    ///
+    /// Process (NSTask) kullanılmaz: argümanları dosya sistemi biçimine çevirip Türkçe harfleri ayrıştırır (ğ → g + ̆).
+    /// Mac'in diski iki biçimi aynı sayar, Android saymaz: "EmekliSandığı.jpg" telefonda bulunamaz, telefona da farklı
+    /// baytlarla yazılırdı. posix_spawn argümanları olduğu gibi (UTF-8, birleşik biçim) geçirir.
     static func run(_ arguments: [String]) async throws -> Result {
         guard let path else { throw FTPError.local(Android.adbMissing) }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        let out = Pipe(), err = Pipe()
-        process.standardOutput = out
-        process.standardError = err
-        process.standardInput = FileHandle.nullDevice
-        try process.run()
-        return await withTaskCancellationHandler {
+        let log = RemoteSessions.isDebugRun && ProcessInfo.processInfo.environment["MACEXPLORER_ADB_LOG"] != nil
+        let started = Date()
+
+        var outPipe: [Int32] = [0, 0], errPipe: [Int32] = [0, 0]
+        guard pipe(&outPipe) == 0 else { throw FTPError.local(String(cString: strerror(errno))) }
+        guard pipe(&errPipe) == 0 else {
+            close(outPipe[0]); close(outPipe[1])
+            throw FTPError.local(String(cString: strerror(errno)))
+        }
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
+        posix_spawn_file_actions_adddup2(&actions, outPipe[1], 1)
+        posix_spawn_file_actions_adddup2(&actions, errPipe[1], 2)
+        var attributes: posix_spawnattr_t?
+        posix_spawnattr_init(&attributes)
+        defer { posix_spawnattr_destroy(&attributes) }
+        // Yalnızca 0, 1, 2 geçer; uygulamanın diğer açık dosyaları adb'ye (ve başlatabileceği sunucuya) sızmaz.
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT))
+
+        let argv: [UnsafeMutablePointer<CChar>?] = ([path] + arguments).map { strdup($0.precomposedStringWithCanonicalMapping) } + [nil]
+        defer { argv.forEach { free($0) } }
+        var pid: pid_t = 0
+        let spawned = posix_spawn(&pid, path, &actions, &attributes, argv, environ)
+        close(outPipe[1])
+        close(errPipe[1])
+        guard spawned == 0 else {
+            close(outPipe[0]); close(errPipe[0])
+            throw FTPError.local(String(cString: strerror(spawned)))
+        }
+        let child = pid
+        if log { print("adb ▸", child, arguments.joined(separator: " ")) }
+
+        // Çıktı, her boru için ayrı bir okuyucuyla geldikçe toplanır (boru dolup adb beklemesin, sıra bozulmasın).
+        // adb arka plan sunucusunu kendisi başlatırsa boruları o da tutar ve dosya sonu gelmez; okuyucular bu yüzden
+        // süreç bittikten sonra en çok iki saniye beklenir.
+        let collected = Collected()
+        let readers = DispatchGroup()
+        for (fd, isError) in [(outPipe[0], false), (errPipe[0], true)] {
+            readers.enter()
+            Thread.detachNewThread {
+                var buffer = [UInt8](repeating: 0, count: 65536)
+                while true {
+                    let count = read(fd, &buffer, buffer.count)
+                    if count > 0 { collected.append(Data(buffer[0..<count]), error: isError) } else if count == 0 || errno != EINTR { break }
+                }
+                close(fd)
+                readers.leave()
+            }
+        }
+        let result = await withTaskCancellationHandler {
             await withCheckedContinuation { (cont: CheckedContinuation<Result, Never>) in
-                DispatchQueue.global().async {
-                    nonisolated(unsafe) var errorData = Data()
-                    let group = DispatchGroup()
-                    group.enter()
-                    DispatchQueue.global().async { errorData = err.fileHandleForReading.readDataToEndOfFile(); group.leave() }
-                    let data = out.fileHandleForReading.readDataToEndOfFile()
-                    group.wait()
-                    process.waitUntilExit()
-                    cont.resume(returning: Result(status: process.terminationStatus, output: data,
-                                                  error: String(decoding: errorData, as: UTF8.self)))
+                Thread.detachNewThread {
+                    var status: Int32 = 0
+                    while waitpid(child, &status, 0) == -1 && errno == EINTR {}
+                    _ = readers.wait(timeout: .now() + 2)
+                    let (output, error) = collected.value
+                    // Çıkış kodu: normal bitişte WEXITSTATUS, sinyalle sonlandıysa -1.
+                    let code: Int32 = (status & 0x7f) == 0 ? (status >> 8) & 0xff : -1
+                    cont.resume(returning: Result(status: code, output: output, error: String(decoding: error, as: UTF8.self)))
                 }
             }
         } onCancel: {
-            process.terminate()
+            kill(child, SIGTERM)
         }
+        if log { print("adb ◂", child, result.status, String(format: "%.2fs", Date().timeIntervalSince(started)),
+                       result.status == 0 ? "" : result.error + result.text) }
+        return result
+    }
+
+    private final class Collected: @unchecked Sendable {
+        private let lock = NSLock()
+        private var output = Data(), error = Data()
+        func append(_ data: Data, error isError: Bool) {
+            guard !data.isEmpty else { return }
+            lock.withLock { if isError { error.append(data) } else { output.append(data) } }
+        }
+        var value: (Data, Data) { lock.withLock { (output, error) } }
     }
 
     /// Telefonda kabuk komutu (Android 7 ve sonrası çıkış kodunu da döndürür).
