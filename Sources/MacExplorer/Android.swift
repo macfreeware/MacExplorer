@@ -59,11 +59,10 @@ enum AndroidDevices {
         CFRunLoopAddSource(CFRunLoopGetMain(), IONotificationPortGetRunLoopSource(port).takeUnretainedValue(), .commonModes)
         var found = 0
         for type in [kIOFirstMatchNotification, kIOTerminatedNotification] {
-            // ADB arayüzü: sınıf 0xFF, alt sınıf 0x42, protokol 1.
+            // ADB arayüzü: sınıf 0xFF, alt sınıf 0x42, protokol 1. Üreticiye özel sınıfta (0xFF) USB eşleştirmesi bu
+            // alanları üretici kimliği olmadan dikkate almaz; IOPropertyMatch ile özellik özellik karşılaştırılır.
             let match = IOServiceMatching("IOUSBHostInterface") as NSMutableDictionary
-            match["bInterfaceClass"] = 255
-            match["bInterfaceSubClass"] = 66
-            match["bInterfaceProtocol"] = 1
+            match[kIOPropertyMatchKey] = ["bInterfaceClass": 255, "bInterfaceSubClass": 66, "bInterfaceProtocol": 1]
             var iterator: io_iterator_t = 0
             let result = IOServiceAddMatchingNotification(port, type, match, { _, iterator in
                 if AndroidDevices.drain(iterator) > 0 {

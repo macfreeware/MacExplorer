@@ -703,6 +703,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                 print("   ", item.isDirectory ? "[klasör]" : "[dosya] ", item.name, item.size.map { "\($0) bayt" } ?? "", item.kind, "|", item.url.absoluteString)
             }
         case "wait": break
+        case "phones?": print("Telefonlar:", AndroidDevices.devices.map { "\($0.name) [\($0.state)]" })
         case "preview": togglePreviewPane(nil)
         case "makeiso": pane.makeDiskImage(.iso)
         case "makedmg": pane.makeDiskImage(.dmg)
