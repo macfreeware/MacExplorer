@@ -44,9 +44,33 @@ public enum MacRARBridge {
         return candidates.contains(where: exists)
     }
 
+    /// MacRAR girdilerinin sağ tık menüsündeki düzeni: MacRAR'da seçilen (Ayarlar ▸ Finder ▸ Sağ tık menüsü), Finder'la aynı.
+    /// Dosya yoksa ya da değer tanınmıyorsa MacRAR'ın varsayılanı: tek "MacRAR ▸" alt menüsü.
+    public enum MenuStyle: String, Sendable {
+        case submenu
+        case flat
+    }
+
+    public static func menuStyle(home: URL = realHome()) -> MenuStyle {
+        let state = (try? String(contentsOf: supportDirectory(home: home).appendingPathComponent("finder.state"), encoding: .utf8)) ?? ""
+        for line in state.split(separator: "\n") {
+            let text = line.trimmingCharacters(in: .whitespaces)
+            if text.hasPrefix("menu=") { return MenuStyle(rawValue: String(text.dropFirst(5))) ?? .submenu }
+        }
+        return .submenu
+    }
+
+    /// MacRAR'ın Finder menüsünde kullandığı tek renkli simge (MacRAR 1.4 ve sonrası, Finder eklentisinin içinde); yoksa nil.
+    public static func menuGlyphURL(app: URL) -> URL? {
+        let plugins = app.appendingPathComponent("Contents/PlugIns")
+        let extensions = (try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil)) ?? []
+        return extensions.lazy.map { $0.appendingPathComponent("Contents/Resources/MenuIcon.pdf") }
+            .first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     /// MacRAR'ın arşiv saydığı uzantılar (MacRAR `ArchiveTypes` ile aynı).
     public static let archiveExtensions: Set<String> = [
-        "rar", "zip", "7z", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "lz", "lzma", "zst",
+        "rar", "zip", "7z", "tar", "gz", "tgz", "bz2", "tbz", "tbz2", "xz", "txz", "lz", "lzma", "zst", "tzst",
         "cab", "iso", "cpio", "xar", "lha", "lzh", "cbr", "cbz", "jar", "war",
     ]
 

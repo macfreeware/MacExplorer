@@ -36,6 +36,21 @@ final class MacRARBridgeTests: XCTestCase {
         XCTAssertTrue(MacRARBridge.canCompressRAR(home: home, exists: { _ in false }))
     }
 
+    func testMenuStyle() throws {
+        XCTAssertEqual(MacRARBridge.menuStyle(home: home), .submenu, "dosya yoksa MacRAR'ın varsayılanı")
+        try writeSupport("finder.state", "rar=1\nmenu=flat\n")
+        XCTAssertEqual(MacRARBridge.menuStyle(home: home), .flat)
+        try writeSupport("finder.state", "rar=1\nlang=tr\nmenu=submenu\n")
+        XCTAssertEqual(MacRARBridge.menuStyle(home: home), .submenu)
+        try writeSupport("finder.state", "rar=1\nmenu=bilinmeyen\n")
+        XCTAssertEqual(MacRARBridge.menuStyle(home: home), .submenu)
+    }
+
+    func testTzstIsArchive() {
+        XCTAssertTrue(MacRARBridge.isArchive(URL(fileURLWithPath: "/x/yedek.tzst")))
+        XCTAssertEqual(MacRARBridge.actions(for: [URL(fileURLWithPath: "/x/yedek.tzst")], canCompressRAR: true).first, .open)
+    }
+
     func testActionsForSelection() {
         let rar = URL(fileURLWithPath: "/x/a.rar"), part = URL(fileURLWithPath: "/x/a.r01"), doc = URL(fileURLWithPath: "/x/b.txt")
         XCTAssertEqual(MacRARBridge.actions(for: [rar, part], canCompressRAR: true), [.open, .extractDialog, .extractHere, .extractFolder])

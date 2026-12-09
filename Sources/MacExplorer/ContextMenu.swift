@@ -58,7 +58,7 @@ extension PaneViewController {
         }
         menu.addItem(.separator())
 
-        // MacRAR komutları Finder'daki gibi doğrudan menüde, MacRAR simgesi ve aynı adlarla.
+        // MacRAR komutları Finder'daki gibi: MacRAR'da seçilen düzen, aynı adlar ve aynı simge.
         let macRAR = macRARItems(for: urls)
         if !macRAR.isEmpty {
             macRAR.forEach(menu.addItem)
@@ -339,26 +339,46 @@ extension PaneViewController {
 
     // MARK: MacRAR
 
-    /// MacRAR girdileri ("MacRAR · …"); MacRAR kurulu değilse boş. MacRAR hiç açılmadıysa (anahtar yok) onu açan tek girdi.
+    /// MacRAR girdileri, Finder'daki düzenle (MacRAR Ayarlar ▸ Finder ▸ Sağ tık menüsü): tek "MacRAR ▸" alt menüsü
+    /// (varsayılan) ya da "MacRAR · …" ön ekli ayrı satırlar. MacRAR kurulu değilse boş; hiç açılmadıysa (anahtar yok)
+    /// onu açan tek girdi.
     private func macRARItems(for urls: [URL]) -> [NSMenuItem] {
         guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MacRARBridge.bundleIdentifier) else { return [] }
-        let image = icon(app.path)
-        func item(_ title: String, _ action: Selector) -> NSMenuItem {
-            let entry = NSMenuItem(title: "MacRAR · " + title, action: action, keyEquivalent: "")
-            entry.target = self
-            entry.image = image
-            return entry
-        }
+        let image = macRARGlyph(app)
         guard MacRARBridge.token() != nil else {
-            let launch = item(String(localized: "MacRAR’ı bir kez açın", bundle: .live), #selector(menuLaunchMacRAR(_:)))
+            let launch = NSMenuItem(title: "MacRAR · " + String(localized: "MacRAR’ı bir kez açın", bundle: .live),
+                                    action: #selector(menuLaunchMacRAR(_:)), keyEquivalent: "")
+            launch.target = self
+            launch.image = image
             launch.representedObject = app
             return [launch]
         }
-        return MacRARBridge.actions(for: urls, canCompressRAR: MacRARBridge.canCompressRAR()).map { action in
-            let entry = item(macRARTitle(action, urls), #selector(menuMacRAR(_:)))
+        let grouped = MacRARBridge.menuStyle() == .submenu
+        let entries = MacRARBridge.actions(for: urls, canCompressRAR: MacRARBridge.canCompressRAR()).map { action in
+            let entry = NSMenuItem(title: (grouped ? "" : "MacRAR · ") + macRARTitle(action, urls), action: #selector(menuMacRAR(_:)),
+                                   keyEquivalent: "")
+            entry.target = self
             entry.representedObject = action.rawValue
+            if !grouped { entry.image = image }   // alt menüde simge yalnızca üst girdide (Finder'daki gibi)
             return entry
         }
+        guard grouped, !entries.isEmpty else { return entries }
+        let parent = NSMenuItem(title: "MacRAR", action: nil, keyEquivalent: "")
+        parent.image = image
+        let submenu = NSMenu(title: "MacRAR")
+        entries.forEach(submenu.addItem)
+        parent.submenu = submenu
+        return [parent]
+    }
+
+    /// MacRAR'ın Finder menüsündeki tek renkli simge (temaya göre açık ya da koyu çizilir); eski MacRAR'da uygulama simgesi.
+    private func macRARGlyph(_ app: URL) -> NSImage {
+        if let url = MacRARBridge.menuGlyphURL(app: app), let glyph = NSImage(contentsOf: url) {
+            glyph.isTemplate = true
+            glyph.size = NSSize(width: 16, height: 16)
+            return glyph
+        }
+        return icon(app.path)
     }
 
     /// MacRAR'ın Finder menüsündeki adlar (MacRAR `FinderIntegration.menuItems` ile aynı).
