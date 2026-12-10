@@ -13,7 +13,9 @@ enum FileOperations {
         panel.onCancel = { transfer.cancel() }
         let answers = ConflictAnswers()
 
-        transfer.onConflict = { conflict in
+        // Pencere zayıf tutulur ve iş bitince kapanışlar bırakılır: panel ↔ iş döngüsü kopyalama yapılan pencereyi
+        // (tüm görünümleriyle) kapatıldıktan sonra da bellekte tutuyordu.
+        transfer.onConflict = { [weak window] conflict in
             // Soru ana kuyruk bloğu yerine run loop üzerinden sorulur: pencere açıkken ana kuyruk
             // (klasör izleme, ilerleme, diğer işlemler) çalışmaya devam eder.
             let answered = DispatchSemaphore(value: 0)
@@ -38,13 +40,16 @@ enum FileOperations {
             }
         }
         // Kısa işlemlerde pencere hiç görünmesin.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak window] in
             MainActor.assumeIsolated { panel.showIfRunning(over: window) }
         }
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [weak window] in
             let result = transfer.run()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
+                    panel.onCancel = nil
+                    transfer.onConflict = { _ in .skip }
+                    transfer.onProgress = { _ in }
                     panel.finish()
                     report(result.errors, window: window)
                     UndoCenter.shared.register(result.undo, name: kind == .copy ? String(localized: "Kopyala", bundle: .live) : String(localized: "Taşı", bundle: .live))

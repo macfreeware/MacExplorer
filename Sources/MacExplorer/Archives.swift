@@ -331,6 +331,7 @@ enum ArchiveExtractor {
             let status = p.terminationStatus, cancelled = p.terminationReason == .uncaughtSignal
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
+                    panel.onCancel = nil   // panel ↔ süreç döngüsü kırılır
                     panel.close()
                     if status == 0 {
                         UndoCenter.shared.register([.trash(target)], name: String(localized: "Tümünü Ayıkla", bundle: .live))

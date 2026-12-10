@@ -56,7 +56,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
     }()
     private weak var viewModeItem: NSMenuToolbarItem?
 
+    /// Geliştirme denemesi: bellekte yaşayan pencere denetleyicileri (kapatılan pencere bırakılıyor mu).
+    nonisolated(unsafe) static var liveCount = 0
+
+    deinit { Self.liveCount -= 1 }
+
     init(url: URL) {
+        Self.liveCount += 1
         workspace = WorkspaceViewController(url: url)
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1180, height: 720),
@@ -713,6 +719,18 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                 print("   ", item.isDirectory ? "[klasör]" : "[dosya] ", item.name, item.size.map { "\($0) bayt" } ?? "", item.kind, "|", item.url.absoluteString)
             }
         case "wait": break
+        case "live?":
+            let list = (NSApp.delegate as? AppDelegate)?.debugControllers.map { "\(Unmanaged.passUnretained($0).toOpaque())" } ?? []
+            FileHandle.standardError.write(Data("AppDelegate.controllers \(list)\n".utf8))
+            FileHandle.standardError.write(Data("Yaşayan: pencere denetleyicisi \(Self.liveCount), NSApp.windows \(NSApp.windows.count) \(NSApp.windows.map { "\(type(of: $0))\($0.isVisible ? "" : "(gizli \(Unmanaged.passUnretained($0).toOpaque()))")" })\n".utf8))
+        case "close-others":   // tarayıcı penceresi dışındaki açık pencereleri kapatır (Özellikler, Ayarlar …)
+            NSApp.windows.filter { $0.isVisible && !($0.windowController is BrowserWindowController) }.forEach { $0.performClose(nil) }
+        case "close-last-window":
+            // En son açılan pencere (adımları çalıştıran öndeki pencere de olabilir; deneme kapanışları ilk pencereyi tutar).
+            if let controllers = (NSApp.delegate as? AppDelegate)?.debugControllers, controllers.count > 1, let window = controllers.last?.window {
+                FileHandle.standardError.write(Data("Kapatılan denetleyici: \(Unmanaged.passUnretained(window.windowController!).toOpaque()) pencere: \(Unmanaged.passUnretained(window).toOpaque())\n".utf8))
+                window.performClose(nil)
+            }
         case "cancel-transfer":   // açık kopyalama pencerelerinde İptal
             for window in NSApp.windows { (window.windowController as? TransferProgressPanel)?.perform(Selector(("cancelClicked"))) }
         case "mtp?": print("MTP:", MTPLibrary.shared.map { $0.debugSummary() } ?? ["kitaplık yüklenemedi"])

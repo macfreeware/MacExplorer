@@ -4,6 +4,8 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Açık gezgin pencereleri (pencere kapanınca listeden çıkar).
     private var controllers: [BrowserWindowController] = []
+    /// Geliştirme denemesi (live?).
+    var debugControllers: [BrowserWindowController] { controllers }
     /// Açılış sırasında gelen "klasörü aç" / "Finder'da göster" istekleri: oturum yerine bunlar açılır.
     private var launching = true
     private var launchRequests: [() -> Void] = []
