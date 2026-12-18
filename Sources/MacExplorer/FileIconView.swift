@@ -126,9 +126,34 @@ final class FileIconView: NSCollectionView {
         return nil
     }
 
+    /// Shift+tık aralığının başı: son düz ya da ⌘ ile tıklanan öğe (Windows gibi).
+    private var selectionAnchor: Int?
+
     override func mouseDown(with event: NSEvent) {
         let clicked = index(at: event)
+        // macOS'ta Shift+tık ızgarada tek öğe ekler; Windows'taki gibi çapadan tıklanana kadar aralık seçilir
+        // (⌘+Shift: mevcut seçime eklenir).
+        if event.clickCount == 1, let clicked, event.modifierFlags.contains(.shift) {
+            window?.makeFirstResponder(self)
+            let count = numberOfItems(inSection: 0)
+            let anchor = selectionAnchor.flatMap { $0 < count ? $0 : nil } ?? selectionIndexPaths.map(\.item).min() ?? clicked
+            let range = Set((min(anchor, clicked)...max(anchor, clicked)).map { IndexPath(item: $0, section: 0) })
+            let target = event.modifierFlags.contains(.command) ? selectionIndexPaths.union(range) : range
+            let removed = selectionIndexPaths.subtracting(target)
+            if !removed.isEmpty {
+                deselectItems(at: removed)
+                delegate?.collectionView?(self, didDeselectItemsAt: removed)
+            }
+            let added = target.subtracting(selectionIndexPaths)
+            if !added.isEmpty {
+                selectItems(at: added, scrollPosition: [])
+                delegate?.collectionView?(self, didSelectItemsAt: added)
+            }
+            selectionAnchor = anchor
+            return
+        }
         super.mouseDown(with: event)
+        if event.clickCount == 1, let clicked { selectionAnchor = clicked }
         if event.clickCount == 2, let clicked { onDoubleClick?(clicked) }
     }
 

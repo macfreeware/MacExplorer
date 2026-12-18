@@ -731,6 +731,9 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                 FileHandle.standardError.write(Data("Kapatılan denetleyici: \(Unmanaged.passUnretained(window.windowController!).toOpaque()) pencere: \(Unmanaged.passUnretained(window).toOpaque())\n".utf8))
                 window.performClose(nil)
             }
+        case "names?": print("Seçili adlar:", pane.debugSelectionNames)
+        case "widths?": print("Genişlik:", pane.debugColumnWidths)
+        case "scroll-right": pane.debugScrollRight()
         case "cancel-transfer":   // açık kopyalama pencerelerinde İptal
             for window in NSApp.windows { (window.windowController as? TransferProgressPanel)?.perform(Selector(("cancelClicked"))) }
         case "mtp?": print("MTP:", MTPLibrary.shared.map { $0.debugSummary() } ?? ["kitaplık yüklenemedi"])
@@ -813,6 +816,31 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
                           let base = AndroidDevices.base(for: device) else { return }
                     self?.pane.navigate(to: RemoteURL.replacingPath(base, with: path))
                 }
+            }
+            // Ad ayırıcısını sürükleme: drag-name:-400:1 (dx, adım sayısı; 1 = çok hızlı)
+            if step.hasPrefix("drag-name:") {
+                let parts = step.split(separator: ":")
+                if parts.count == 3, let dx = Double(parts[1]), let steps = Int(parts[2]) { pane.debugDragNameDivider(dx: dx, steps: steps) }
+            }
+            // Başlık menüsü: header-menu:sütun (dök) ya da header-menu:sütun:öğe (çalıştır)
+            if step.hasPrefix("header-menu:") {
+                let parts = step.split(separator: ":").dropFirst().compactMap { Int($0) }
+                if let column = parts.first {
+                    let menu = pane.debugHeaderMenu(column)
+                    if parts.count > 1, parts[1] < menu.items.count, let item = menu.items[parts[1]] as? ClosureMenuItem {
+                        _ = item.target?.perform(item.action, with: item)
+                    } else {
+                        DebugSnapshot.dump(menu)
+                    }
+                }
+            }
+            // Fareyle tıklama: click:ad, click+shift:ad, click+cmd:ad, click+shift+cmd:ad
+            if step.hasPrefix("click"), let colon = step.firstIndex(of: ":") {
+                let flags = step[..<colon]
+                var mods: NSEvent.ModifierFlags = []
+                if flags.contains("shift") { mods.insert(.shift) }
+                if flags.contains("cmd") { mods.insert(.command) }
+                pane.debugClick(String(step[step.index(after: colon)...]), mods: mods)
             }
             if step.hasPrefix("remote:"), var c = URLComponents(string: String(step.dropFirst(7))) {
                 let password = c.password

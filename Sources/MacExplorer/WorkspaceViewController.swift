@@ -23,6 +23,7 @@ final class WorkspaceViewController: NSSplitViewController, PaneViewControllerDe
     init(url: URL) {
         left = PaneViewController(url: url)
         right = PaneViewController(url: url)
+        right.side = "right"
         super.init(nibName: nil, bundle: nil)
     }
 

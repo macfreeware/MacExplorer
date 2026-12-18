@@ -109,9 +109,24 @@ enum Preferences {
     /// Ayrıntılar görünümünde kullanıcının verdiği sütun genişlikleri (sütun kimliği → genişlik); tüm pencereler için.
     /// "Ad" sütunu kayıtlı değilse kalan alanı doldurur (en çok `Preferences.defaultNameWidth`).
     static var columnWidths: [String: Double] {
-        get { UserDefaults.standard.dictionary(forKey: Key.columnWidths) as? [String: Double] ?? [:] }
-        set { UserDefaults.standard.set(newValue, forKey: Key.columnWidths) }
+        get { columnStore.dictionary(forKey: Key.columnWidths) as? [String: Double] ?? [:] }
+        set { columnStore.set(newValue, forKey: Key.columnWidths) }
     }
+
+    /// Deneme çalıştırmaları (MACEXPLORER_SNAPSHOT) sütun genişliklerini kullanıcının ayarlarına değil, her açılışta
+    /// boşalan ayrı bir alana yazar; MACEXPLORER_COLUMN_WIDTHS="left.name=900,right.size=80" ile başlangıç verilebilir.
+    private static let columnStore: UserDefaults = {
+        guard ProcessInfo.processInfo.environment["MACEXPLORER_SNAPSHOT"] != nil,
+              let store = UserDefaults(suiteName: "com.freeware2.macexplorer.debug") else { return .standard }
+        store.removeObject(forKey: Key.columnWidths)
+        var seed: [String: Double] = [:]
+        for pair in (ProcessInfo.processInfo.environment["MACEXPLORER_COLUMN_WIDTHS"] ?? "").split(separator: ",") {
+            let parts = pair.split(separator: "=")
+            if parts.count == 2, let value = Double(parts[1]) { seed[String(parts[0])] = value }
+        }
+        if !seed.isEmpty { store.set(seed, forKey: Key.columnWidths) }
+        return store
+    }()
 
     /// Geniş pencerede "Ad" sütunu en çok bu kadar genişler; diğer sütunlar en sağa kaçmaz (Windows Gezgini gibi).
     static let defaultNameWidth: CGFloat = 480

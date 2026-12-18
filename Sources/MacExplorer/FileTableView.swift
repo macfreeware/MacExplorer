@@ -35,10 +35,27 @@ final class FileTableView: NSTableView {
 
     /// Ad (simge + yazı) üzerinden sürükleme dosyayı sürükler; boş alandan ya da diğer sütunlardan
     /// sürükleme seçim dikdörtgeni çizer. ⌘ ya da Shift ile mevcut seçime eklenir.
+    /// Shift+tık aralığının başı: son düz ya da ⌘ ile tıklanan satır (Windows gibi).
+    private var selectionAnchor: Int?
+
+    /// Shift+tık: çapadan tıklanan satıra kadar (⌘+Shift: mevcut seçime eklenir).
+    private func selectRange(to row: Int, adding: Bool) {
+        let anchor = selectionAnchor.flatMap { $0 < numberOfRows ? $0 : nil } ?? (selectedRow >= 0 ? selectedRow : row)
+        selectRowIndexes(IndexSet(integersIn: min(anchor, row)...max(anchor, row)), byExtendingSelection: adding)
+        selectionAnchor = anchor
+    }
+
     override func mouseDown(with event: NSEvent) {
         let start = convert(event.locationInWindow, from: nil)
+        let clicked = row(at: start)
+        if event.clickCount == 1, clicked >= 0, event.modifierFlags.contains(.shift) {
+            window?.makeFirstResponder(self)
+            selectRange(to: clicked, adding: event.modifierFlags.contains(.command))
+            return
+        }
         guard event.clickCount == 1, !isOnName(start) else {
             super.mouseDown(with: event)
+            if event.clickCount == 1, clicked >= 0 { selectionAnchor = clicked }
             return
         }
         window?.makeFirstResponder(self)
@@ -71,11 +88,10 @@ final class FileTableView: NSTableView {
             if clickedRow >= 0 {
                 if event.modifierFlags.contains(.command) {
                     selectedRowIndexes.contains(clickedRow) ? deselectRow(clickedRow) : selectRowIndexes([clickedRow], byExtendingSelection: true)
-                } else if event.modifierFlags.contains(.shift), let anchor = selectedRowIndexes.first {
-                    selectRowIndexes(IndexSet(integersIn: min(anchor, clickedRow)...max(anchor, clickedRow)), byExtendingSelection: false)
                 } else {
                     selectRowIndexes([clickedRow], byExtendingSelection: false)
                 }
+                selectionAnchor = clickedRow
             } else if !extending {
                 deselectAll(nil)
             }

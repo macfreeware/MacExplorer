@@ -665,3 +665,8 @@
 "“Dosya aktarımı”nı seçin" = "choose “File transfer”";
 "Telefonda “Telefon verilerine erişime izin verilsin mi?” sorusunu onaylayın, sonra Yenile (F5)." = "On the phone, accept “Allow access to phone data?”, then Refresh (F5).";
 "Telefon dosyalarını göstermiyor. Telefonun kilidini açın ve telefondaki USB bildiriminden “Dosya aktarımı”nı seçin, sonra Yenile (F5)." = "The phone isn't showing its files. Unlock the phone and choose “File transfer” in its USB notification, then Refresh (F5).";
+
+/* Sütun başlığı menüsü */
+"Sütunu Sığacak Şekilde Boyutlandır" = "Size Column to Fit";
+"Tüm Sütunları Sığacak Şekilde Boyutlandır" = "Size All Columns to Fit";
+"Varsayılan Genişliklere Dön" = "Reset Column Widths";

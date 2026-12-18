@@ -239,27 +239,110 @@ final class PaneViewController: NSViewController {
 
     @objc private func clipViewResized() { fitNameColumn() }
 
-    /// "Ad" sütunu: kullanıcı genişlik verdiyse o, vermediyse kalan alan (en çok `defaultNameWidth`); panel daralınca
-    /// diğer sütunlar görünür kalsın diye önce o daralır. Geniş pencerede sağda boşluk kalır (Windows Gezgini gibi).
+    /// "Ad" sütunu: kullanıcı genişlik verdiyse (sürükleyerek ya da ayırıcıya çift tıklayarak) tam o genişlik; panele
+    /// sığmazsa yatay kaydırılır (Windows Gezgini gibi). Vermediyse kalan alan (en çok `defaultNameWidth`); panel daralınca
+    /// diğer sütunlar görünür kalsın diye önce o daralır.
     private func fitNameColumn() {
-        guard let name = table.tableColumn(withIdentifier: .init(SortColumn.name.rawValue)) else { return }
+        // Kullanıcı sütunu sürüklerken dokunulmaz: kaydırılmış tabloda daraltırken kaydırma çubuğu kaybolunca görünür
+        // alan değişiyor, sütun eski genişliğine çekiliyor ve sürükleme etkisiz kalıyordu.
+        guard (table.headerView?.resizedColumn ?? -1) < 0,
+              let name = table.tableColumn(withIdentifier: .init(SortColumn.name.rawValue)) else { return }
         let others = table.tableColumns.filter { $0 !== name && !$0.isHidden }.reduce(0) { $0 + $1.width }
         let spacing = table.intercellSpacing.width * CGFloat(table.tableColumns.count)
         let available = max(120, scrollView.contentView.bounds.width - others - spacing - 16)   // 16: dikey kaydırma çubuğu payı
-        let preferred = Preferences.columnWidths[SortColumn.name.rawValue].map { CGFloat($0) } ?? Preferences.defaultNameWidth
-        let width = min(available, max(name.minWidth, preferred))
+        let width: CGFloat
+        if let saved = savedWidth(SortColumn.name.rawValue) {
+            width = max(name.minWidth, saved)
+        } else {
+            width = min(available, Preferences.defaultNameWidth)
+        }
         guard abs(name.width - width) > 0.5 else { return }
         fittingColumns = true
         name.width = width
         fittingColumns = false
     }
 
+    /// Sütun genişlikleri sol ve sağ panel için ayrı saklanır ("left.name", "right.size" …); panele ait kayıt yoksa
+    /// eski ortak kayıt ("name") kullanılır.
+    var side = "left"
+
+    private func savedWidth(_ column: String) -> CGFloat? {
+        Self.migrateSharedColumnWidths()
+        return Preferences.columnWidths["\(side).\(column)"].map { CGFloat($0) }
+    }
+
+    /// Eski sürümlerin iki panel için ortak kaydı ("name") bir kez iki tarafa kopyalanır, sonra silinir: bir panelin
+    /// genişlikleri varsayılana döndürülünce diğeri etkilenmesin.
+    private static var migratedColumnWidths = false
+    private static func migrateSharedColumnWidths() {
+        guard !migratedColumnWidths else { return }
+        migratedColumnWidths = true
+        var widths = Preferences.columnWidths
+        let shared = widths.filter { !$0.key.contains(".") }
+        guard !shared.isEmpty else { return }
+        for (key, value) in shared {
+            for side in ["left", "right"] where widths["\(side).\(key)"] == nil { widths["\(side).\(key)"] = value }
+            widths[key] = nil
+        }
+        Preferences.columnWidths = widths
+    }
+
+    /// Sütun başlığının sağ tık menüsü (Windows Gezgini gibi): sütunu ya da tüm sütunları içeriğe sığdırma, varsayılan
+    /// genişliklere dönme. Ad sütunu panelden taşıp ayırıcıya ulaşılamadığında da çıkış yolu.
+    private func headerMenu(clicked: Int) -> NSMenu {
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        let fitOne = ClosureMenuItem(title: String(localized: "Sütunu Sığacak Şekilde Boyutlandır", bundle: .live), symbol: "arrow.left.and.right") { [weak self] in
+            guard let self, clicked >= 0, clicked < self.table.tableColumns.count else { return }
+            self.setUserWidth(self.table.tableColumns[clicked], self.fittingWidth(self.table.tableColumns[clicked]))
+        }
+        fitOne.isEnabled = clicked >= 0
+        menu.addItem(fitOne)
+        menu.addItem(ClosureMenuItem(title: String(localized: "Tüm Sütunları Sığacak Şekilde Boyutlandır", bundle: .live), symbol: "arrow.left.and.right.square") { [weak self] in
+            guard let self else { return }
+            for column in self.table.tableColumns where !column.isHidden { self.setUserWidth(column, self.fittingWidth(column)) }
+        })
+        menu.addItem(.separator())
+        menu.addItem(ClosureMenuItem(title: String(localized: "Varsayılan Genişliklere Dön", bundle: .live), symbol: "arrow.uturn.backward") { [weak self] in
+            self?.resetColumnWidths()
+        })
+        MenuSymbol.showAll(in: menu)
+        return menu
+    }
+
+    /// Kod tarafından verilen ama kullanıcının seçimi sayılan genişlik: uygulanır ve bu taraf için kaydedilir.
+    private func setUserWidth(_ column: NSTableColumn, _ width: CGFloat) {
+        fittingColumns = true
+        column.width = width
+        fittingColumns = false
+        var widths = Preferences.columnWidths
+        widths["\(side).\(column.identifier.rawValue)"] = Double(column.width)
+        Preferences.columnWidths = widths
+        if column.identifier.rawValue != SortColumn.name.rawValue { fitNameColumn() }
+    }
+
+    /// Bu taraftaki (sol / sağ) paneller ilk genişliklerine döner; Ad sütunu yine kalan alanı doldurur.
+    private func resetColumnWidths() {
+        Self.migrateSharedColumnWidths()
+        Preferences.columnWidths = Preferences.columnWidths.filter { !$0.key.hasPrefix("\(side).") }
+        fittingColumns = true
+        for column in table.tableColumns {
+            if let initial = Self.initialWidths[column.identifier.rawValue] { column.width = initial }
+        }
+        fittingColumns = false
+        widthBeforeFit = [:]
+        fitNameColumn()
+    }
+
+    private static let initialWidths: [String: CGFloat] = [
+        SortColumn.name.rawValue: 300, SortColumn.modified.rawValue: 125, SortColumn.kind.rawValue: 120, SortColumn.size.rawValue: 80,
+    ]
+
     /// Kayıtlı sütun genişlikleri (Ad dışındakiler) uygulanır.
     private func applySavedColumnWidths() {
-        let saved = Preferences.columnWidths
         fittingColumns = true
         for column in table.tableColumns where column.identifier.rawValue != SortColumn.name.rawValue {
-            if let width = saved[column.identifier.rawValue], abs(column.width - CGFloat(width)) > 0.5 { column.width = CGFloat(width) }
+            if let width = savedWidth(column.identifier.rawValue), abs(column.width - width) > 0.5 { column.width = width }
         }
         fittingColumns = false
         fitNameColumn()
@@ -300,6 +383,9 @@ final class PaneViewController: NSViewController {
         location.minWidth = 60
         location.isHidden = true
         table.addTableColumn(location)
+        let header = MenuHeaderView(frame: table.headerView?.frame ?? .zero)
+        header.menuProvider = { [weak self] column in self?.headerMenu(clicked: column) }
+        table.headerView = header
         table.style = .fullWidth
         table.backgroundColor = Theme.current.contentColor
         table.rowHeight = 22
@@ -401,7 +487,7 @@ final class PaneViewController: NSViewController {
             if scrollView.documentView !== table { scrollView.documentView = table }
         } else {
             let layout = iconView.collectionViewLayout as? NSCollectionViewFlowLayout ?? NSCollectionViewFlowLayout()
-            layout.itemSize = mode.itemSize
+            layout.itemSize = mode == .list ? listItemSize() : mode.itemSize
             layout.scrollDirection = mode == .list ? .horizontal : .vertical
             layout.minimumInteritemSpacing = mode.isRowLayout ? 0 : 8
             layout.minimumLineSpacing = mode == .list ? 16 : (mode.isRowLayout ? 0 : 8)
@@ -434,7 +520,19 @@ final class PaneViewController: NSViewController {
         tab.viewMode == .details ? table.selectedRowIndexes : IndexSet(iconView.selectionIndexPaths.map(\.item))
     }
 
+    /// Liste görünümünde sütunlar en uzun adı gösterecek genişlikte (Windows Gezgini gibi); çok uzun adlar yine kısalır.
+    private func listItemSize() -> NSSize {
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12)]
+        let widest = shown.prefix(5000).reduce(CGFloat(0)) { max($0, ($1.displayName as NSString).size(withAttributes: attributes).width) }
+        let base = ViewMode.list.itemSize
+        return NSSize(width: min(max(base.width, ceil(widest) + 16 + 6 + 12), 640), height: base.height)
+    }
+
     private func reloadList() {
+        if tab.viewMode == .list, let layout = iconView.collectionViewLayout as? NSCollectionViewFlowLayout {
+            let size = listItemSize()
+            if layout.itemSize != size { layout.itemSize = size }
+        }
         if tab.viewMode == .details { table.reloadData() } else { iconView.reloadData() }
         if markCursor != nil { showMarkCursor(scroll: false) }   // liste yenilendi: imleç yerinde kalsın
     }
@@ -1653,6 +1751,59 @@ final class PaneViewController: NSViewController {
     /// Bkz. DebugSnapshot: adlarıyla öğeleri seçer ve listeye odaklanır.
     var debugSelectedNames: [String] { selectionIndexes.filter { $0 < shown.count }.map { shown[$0].displayName } + (markCursor.map { ["| imleç: \($0)"] } ?? []) }
 
+    /// Deneme: öğeye fareyle tıklama (mods: "shift", "cmd" ya da "shift+cmd"); listenin kendi tıklama işleyişinden geçer.
+    func debugClick(_ name: String, mods: NSEvent.ModifierFlags) {
+        guard let index = shown.firstIndex(where: { $0.name == name }), let window = view.window else { return }
+        let point: NSPoint
+        if tab.viewMode == .details {
+            let rect = table.frameOfCell(atColumn: table.column(withIdentifier: .init(SortColumn.name.rawValue)), row: index)
+            point = table.convert(NSPoint(x: rect.minX + 30, y: rect.midY), to: nil)
+        } else {
+            guard let frame = iconView.layoutAttributesForItem(at: IndexPath(item: index, section: 0))?.frame else { return }
+            point = iconView.convert(NSPoint(x: frame.midX, y: frame.midY), to: nil)
+        }
+        func event(_ type: NSEvent.EventType) -> NSEvent? {
+            NSEvent.mouseEvent(with: type, location: point, modifierFlags: mods, timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        }
+        if let up = event(.leftMouseUp) { NSApp.postEvent(up, atStart: true) }   // tıklama izlemesi bırakmayı beklemesin
+        if let down = event(.leftMouseDown) { listView.mouseDown(with: down) }
+    }
+
+    var debugSelectionNames: [String] { selectionIndexes.map { shown[$0].name } }
+
+    /// Deneme: sütun genişlikleri ve bu tarafın kayıtları.
+    var debugColumnWidths: String {
+        let live = table.tableColumns.filter { !$0.isHidden }.map { "\($0.identifier.rawValue)=\(Int($0.width))" }.joined(separator: " ")
+        let saved = Preferences.columnWidths.filter { $0.key.hasPrefix("\(side).") }.map { "\($0.key)=\(Int($0.value))" }.sorted().joined(separator: " ")
+        return "\(side): \(live) | kayıt: \(saved) | kaydırma x=\(Int(scrollView.contentView.bounds.origin.x))"
+    }
+
+    func debugScrollRight() {
+        let maxX = max(0, table.frame.width - scrollView.contentView.bounds.width)
+        scrollView.contentView.scroll(to: NSPoint(x: maxX, y: scrollView.contentView.bounds.origin.y))
+        scrollView.reflectScrolledClipView(scrollView.contentView)
+    }
+
+    /// Deneme: Ad sütununun sağ ayırıcısını fareyle `dx` kadar sürükler (`steps` adımda; 1 = çok hızlı).
+    func debugDragNameDivider(dx: CGFloat, steps: Int) {
+        guard let header = table.headerView, let window = view.window,
+              let name = table.tableColumn(withIdentifier: .init(SortColumn.name.rawValue)) else { return }
+        let index = table.column(withIdentifier: name.identifier)
+        let edge = header.headerRect(ofColumn: index).maxX - 1
+        let start = header.convert(NSPoint(x: edge, y: header.bounds.midY), to: nil)
+        func event(_ type: NSEvent.EventType, _ x: CGFloat) -> NSEvent? {
+            NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: start.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                               windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+        }
+        let n = max(1, steps)
+        for i in 1...n { if let e = event(.leftMouseDragged, start.x + dx * CGFloat(i) / CGFloat(n)) { NSApp.postEvent(e, atStart: false) } }
+        if let up = event(.leftMouseUp, start.x + dx) { NSApp.postEvent(up, atStart: false) }
+        if let down = event(.leftMouseDown, start.x) { header.mouseDown(with: down) }
+    }
+
+    func debugHeaderMenu(_ column: Int) -> NSMenu { headerMenu(clicked: column) }
+
     func debugSelect(_ names: [String]) {
         let rows = IndexSet(shown.indices.filter { names.contains(shown[$0].name) })
         focusTable()
@@ -1875,14 +2026,15 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         rebuild(selecting: selectedURLs)
     }
 
-    /// Kullanıcı bir sütunu sürükleyerek ya da ayırıcıya çift tıklayarak boyutlandırdı: genişlik hatırlanır (tüm pencereler).
+    /// Kullanıcı bir sütunu sürükleyerek ya da ayırıcıya çift tıklayarak boyutlandırdı: genişlik bu taraftaki (sol / sağ)
+    /// paneller için hatırlanır, tüm pencerelerde.
     func tableViewColumnDidResize(_ notification: Notification) {
         guard !fittingColumns, let column = notification.userInfo?["NSTableColumn"] as? NSTableColumn else { return }
         let byUser = (table.headerView?.resizedColumn ?? -1) >= 0 || sizingToFit == column.identifier
         guard byUser else { return }
         sizingToFit = nil
         var widths = Preferences.columnWidths
-        widths[column.identifier.rawValue] = Double(column.width)
+        widths["\(side).\(column.identifier.rawValue)"] = Double(column.width)
         Preferences.columnWidths = widths
         if column.identifier.rawValue != SortColumn.name.rawValue { fitNameColumn() }
     }
@@ -1891,6 +2043,19 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
     /// tıklanınca önceki genişliğine döner.
     func tableView(_ tableView: NSTableView, sizeToFitWidthOfColumn columnIndex: Int) -> CGFloat {
         let column = table.tableColumns[columnIndex]
+        sizingToFit = column.identifier
+        let fit = fittingWidth(column)
+        // İkinci çift tıklama: sütun zaten içeriğe göreyse önceki genişliğine döner.
+        if abs(column.width - fit) < 1, let previous = widthBeforeFit[column.identifier] {
+            widthBeforeFit[column.identifier] = nil
+            return previous
+        }
+        widthBeforeFit[column.identifier] = column.width
+        return fit
+    }
+
+    /// Sütunun içeriğine (en uzun değer ya da başlık) göre genişliği.
+    private func fittingWidth(_ column: NSTableColumn) -> CGFloat {
         let font = NSFont.systemFont(ofSize: 12)
         let attributes: [NSAttributedString.Key: Any] = [.font: font]
         var texts: [String] = [column.title]
@@ -1903,15 +2068,7 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         }
         let widest = texts.reduce(0) { max($0, ($1 as NSString).size(withAttributes: attributes).width) }
         let extra: CGFloat = column.identifier.rawValue == SortColumn.name.rawValue ? 16 + 6 + 2 + 12 : 12
-        sizingToFit = column.identifier
-        let fit = min(1200, max(column.minWidth, ceil(widest + extra)))
-        // İkinci çift tıklama: sütun zaten içeriğe göreyse önceki genişliğine döner.
-        if abs(column.width - fit) < 1, let previous = widthBeforeFit[column.identifier] {
-            widthBeforeFit[column.identifier] = nil
-            return previous
-        }
-        widthBeforeFit[column.identifier] = column.width
-        return fit
+        return min(1200, max(column.minWidth, ceil(widest + extra)))
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
@@ -2137,4 +2294,13 @@ final class ClosureMenuItem: NSMenuItem {
     required init(coder: NSCoder) { fatalError("init(coder:) kullanılmaz") }
 
     @objc private func run() { handler() }
+}
+
+/// Sütun başlığı: sağ tıkta tıklanan sütuna göre menü (bkz. PaneViewController.headerMenu).
+final class MenuHeaderView: NSTableHeaderView {
+    var menuProvider: ((Int) -> NSMenu?)?
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        menuProvider?(column(at: convert(event.locationInWindow, from: nil))) ?? super.menu(for: event)
+    }
 }

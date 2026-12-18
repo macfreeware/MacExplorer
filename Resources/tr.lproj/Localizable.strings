@@ -676,3 +676,8 @@
 "“Dosya aktarımı”nı seçin" = "“Dosya aktarımı”nı seçin";
 "Telefonda “Telefon verilerine erişime izin verilsin mi?” sorusunu onaylayın, sonra Yenile (F5)." = "Telefonda “Telefon verilerine erişime izin verilsin mi?” sorusunu onaylayın, sonra Yenile (F5).";
 "Telefon dosyalarını göstermiyor. Telefonun kilidini açın ve telefondaki USB bildiriminden “Dosya aktarımı”nı seçin, sonra Yenile (F5)." = "Telefon dosyalarını göstermiyor. Telefonun kilidini açın ve telefondaki USB bildiriminden “Dosya aktarımı”nı seçin, sonra Yenile (F5).";
+
+/* Sütun başlığı menüsü */
+"Sütunu Sığacak Şekilde Boyutlandır" = "Sütunu Sığacak Şekilde Boyutlandır";
+"Tüm Sütunları Sığacak Şekilde Boyutlandır" = "Tüm Sütunları Sığacak Şekilde Boyutlandır";
+"Varsayılan Genişliklere Dön" = "Varsayılan Genişliklere Dön";
