@@ -72,6 +72,8 @@ enum Preferences {
         static let editorApp = "editorApp"
         static let f3OpensMacNote = "f3OpensMacNote"
         static let restoreSession = "restoreSession"
+        static let bookmarks = "bookmarks"
+        static let collapsedSections = "sidebarCollapsedSections"
         static let dimInactivePane = "dimInactivePane"
         static let previewPane = "previewPane"
         static let searchSubfolders = "searchSubfolders"
@@ -109,16 +111,22 @@ enum Preferences {
     /// Ayrıntılar görünümünde kullanıcının verdiği sütun genişlikleri (sütun kimliği → genişlik); tüm pencereler için.
     /// "Ad" sütunu kayıtlı değilse kalan alanı doldurur (en çok `Preferences.defaultNameWidth`).
     static var columnWidths: [String: Double] {
-        get { columnStore.dictionary(forKey: Key.columnWidths) as? [String: Double] ?? [:] }
-        set { columnStore.set(newValue, forKey: Key.columnWidths) }
+        get { testableStore.dictionary(forKey: Key.columnWidths) as? [String: Double] ?? [:] }
+        set { testableStore.set(newValue, forKey: Key.columnWidths) }
     }
 
-    /// Deneme çalıştırmaları (MACEXPLORER_SNAPSHOT) sütun genişliklerini kullanıcının ayarlarına değil, her açılışta
+    /// Kenar çubuğunda kapatılan bölümler (`SidebarNode.sectionID`); sonraki açılışta da kapalı gelirler.
+    static var collapsedSections: Set<String> {
+        get { Set(testableStore.stringArray(forKey: Key.collapsedSections) ?? []) }
+        set { testableStore.set(newValue.sorted(), forKey: Key.collapsedSections) }
+    }
+
+    /// Deneme çalıştırmaları (MACEXPLORER_SNAPSHOT) sütun genişliklerini, yer imlerini ve kenar çubuğunu kullanıcının ayarlarına değil, her açılışta
     /// boşalan ayrı bir alana yazar; MACEXPLORER_COLUMN_WIDTHS="left.name=900,right.size=80" ile başlangıç verilebilir.
-    private static let columnStore: UserDefaults = {
+    static let testableStore: UserDefaults = {
         guard ProcessInfo.processInfo.environment["MACEXPLORER_SNAPSHOT"] != nil,
               let store = UserDefaults(suiteName: "com.freeware2.macexplorer.debug") else { return .standard }
-        store.removeObject(forKey: Key.columnWidths)
+        for key in [Key.columnWidths, Key.bookmarks, Key.collapsedSections] { store.removeObject(forKey: key) }
         var seed: [String: Double] = [:]
         for pair in (ProcessInfo.processInfo.environment["MACEXPLORER_COLUMN_WIDTHS"] ?? "").split(separator: ",") {
             let parts = pair.split(separator: "=")

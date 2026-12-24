@@ -288,6 +288,15 @@
 "Sağ tıkla sıkıştır, çıkar" = "Sağ tıkla sıkıştır, çıkar";
 "Sağ tıkla sıkıştırma ve çıkarma için ücretsiz MacRAR'ı kurun." = "Sağ tıkla sıkıştırma ve çıkarma için ücretsiz MacRAR'ı kurun.";
 "Sekme çubuğu, liste, seçim ve vurgu renkleri." = "Sekme çubuğu, liste, seçim ve vurgu renkleri.";
+"Gri" = "Gri";
+"Kırmızı" = "Kırmızı";
+"Mavi" = "Mavi";
+"Mor" = "Mor";
+"Renk yok" = "Renk yok";
+"Sarı" = "Sarı";
+"Sekme rengi" = "Sekme rengi";
+"Turuncu" = "Turuncu";
+"Yeşil" = "Yeşil";
 "Sekmeler ve çift panel" = "Sekmeler ve çift panel";
 "Sekmeler, paneller ve pencereler" = "Sekmeler, paneller ve pencereler";
 "Sekmeyi diğer panele taşı" = "Sekmeyi diğer panele taşı";
@@ -398,6 +407,10 @@
 "Yeniden adlandır" = "Yeniden adlandır";
 "Yeniden Adlandır" = "Yeniden Adlandır";
 "Yenile" = "Yenile";
+"Bu klasör zaten Hızlı erişim’de." = "Bu klasör zaten Hızlı erişim’de.";
+"Yer imleri" = "Yer imleri";
+"Yer imlerinden kaldır" = "Yer imlerinden kaldır";
+"Yer imlerine ekle" = "Yer imlerine ekle";
 "Yerel dosya okunamadı: %@" = "Yerel dosya okunamadı: %@";
 "Yerel dosya oluşturulamadı: %@" = "Yerel dosya oluşturulamadı: %@";
 "Yinele" = "Yinele";

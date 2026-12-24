@@ -140,7 +140,7 @@ final class SelectionBandView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// Bir sekmenin durumu: geçmiş, sıralama, arama metni ve (sekme değişince geri yüklenen) seçim.
+/// Bir sekmenin durumu: geçmiş, sıralama, arama metni, renk ve (sekme değişince geri yüklenen) seçim.
 @MainActor
 final class TabState {
     var history: NavigationHistory
@@ -148,6 +148,7 @@ final class TabState {
     var filter = ""
     var selectedURLs: [URL] = []
     var viewMode = ViewMode.saved
+    var color: TabColor?
 
     init(url: URL) { history = NavigationHistory(start: url) }
 

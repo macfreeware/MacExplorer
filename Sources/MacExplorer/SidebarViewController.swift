@@ -12,6 +12,10 @@ final class SidebarNode: NSObject {
     var server: ServerBookmark?
     /// "Sunucuya Bağlan…" satırı.
     var isConnectAction = false
+    /// Bölümün dilden bağımsız kimliği (açık / kapalı hâli bununla saklanır).
+    var sectionID: String?
+    /// Yer imi satırı (sağ tık ▸ Yer imlerinden kaldır).
+    var bookmark: FolderBookmark?
     /// Bağlı ağ diski ya da çıkarılabilir disk (sağ tık ▸ Çıkar).
     var isEjectable = false
     /// Satırın üzerinde beklenince (ör. telefonun neden açılamadığı; dar kenar çubuğunda ad kısalır).
@@ -24,11 +28,17 @@ final class SidebarNode: NSObject {
         self.children = children
     }
 
+    static func section(_ id: String, title: String, children: [SidebarNode]) -> SidebarNode {
+        let node = SidebarNode(title: title, children: children)
+        node.sectionID = id
+        return node
+    }
+
     var isSection: Bool { url == nil && server == nil && !isConnectAction }
 }
 
 /// Sol bölme: üstte uygulama başlığı (simge, ad, sürüm, temanın renklerinde şerit), altında Hızlı erişim
-/// (kullanıcı klasörleri) ve Bu Mac (diskler, harici sürücüler). Simgeler temanın vurgu rengindedir.
+/// (kullanıcı klasörleri), Yer imleri (kullanıcının ekledikleri; boşsa görünmez) ve Bu Mac (diskler, harici sürücüler). Simgeler temanın vurgu rengindedir.
 @MainActor
 final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate {
     var onNavigate: ((URL) -> Void)?
@@ -42,7 +52,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     private let header = SidebarHeaderView()
     private let scroll = NSScrollView()
     private var sections: [SidebarNode] = []
+    /// Alt+F2 menüsünün bölümleri: Bu Mac ve Sunucular.
+    private var driveSections: [SidebarNode] = []
     private var suppressSelection = false
+    private var isRebuilding = false
     private var highlighted: URL?
 
     override func loadView() {
@@ -93,6 +106,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         NotificationCenter.default.addObserver(forName: ServerStore.didChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuild() }
         }
+        NotificationCenter.default.addObserver(forName: BookmarkStore.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.rebuild() }
+        }
         NotificationCenter.default.addObserver(forName: AndroidDevices.didChange, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.rebuild() }
         }
@@ -104,10 +120,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         }
     }
 
-    func rebuild() {
-        let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser
-        let places: [(String, URL, String)] = [
+    /// Hızlı erişim'in değişmeyen klasörleri: ad, konum, simge.
+    private static var places: [(String, URL, String)] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return [
             (String(localized: "Ana Klasör", bundle: .live), home, "house"),
             (String(localized: "Masaüstü", bundle: .live), home.appendingPathComponent("Desktop"), "menubar.dock.rectangle"),
             (String(localized: "Belgeler", bundle: .live), home.appendingPathComponent("Documents"), "doc"),
@@ -117,9 +133,26 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             (String(localized: "Filmler", bundle: .live), home.appendingPathComponent("Movies"), "film"),
             (String(localized: "Uygulamalar", bundle: .live), URL(fileURLWithPath: "/Applications"), "square.grid.2x2"),
         ]
-        let quick = places
+    }
+
+    /// Klasör Hızlı erişim'de zaten var mı (yer imi olarak ikinci kez eklenmez).
+    static func isInQuickAccess(_ url: URL) -> Bool { places.contains { $0.1.locationKey == url.locationKey } }
+
+    func rebuild() {
+        let fm = FileManager.default
+        let quick = Self.places
             .filter { fm.fileExists(atPath: $0.1.path) }
             .map { SidebarNode(title: $0.0, url: $0.1, symbol: $0.2) }
+
+        let bookmarks = BookmarkStore.list.items.map { bookmark -> SidebarNode in
+            let url = bookmark.url
+            let symbol = url.scheme == "android" ? "smartphone"
+                : url.isRemote ? url.scheme.flatMap(ServerKind.init(scheme:))?.symbol ?? "server.rack" : "folder"
+            let node = SidebarNode(title: bookmark.name, url: url, symbol: symbol)
+            node.bookmark = bookmark
+            node.toolTip = bookmark.location
+            return node
+        }
 
         let keys: [URLResourceKey] = [.volumeLocalizedNameKey, .volumeIsInternalKey, .volumeIsLocalKey, .volumeIsEjectableKey]
         let volumeURLs = fm.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
@@ -152,36 +185,47 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         connect.isConnectAction = true
         servers.append(connect)
 
-        sections = [
-            SidebarNode(title: String(localized: "Hızlı erişim", bundle: .live), children: quick),
-            SidebarNode(title: String(localized: "Bu Mac", bundle: .live), children: volumes + phones),
-            SidebarNode(title: String(localized: "Sunucular", bundle: .live), children: servers),
+        driveSections = [
+            .section("mac", title: String(localized: "Bu Mac", bundle: .live), children: volumes + phones),
+            .section("servers", title: String(localized: "Sunucular", bundle: .live), children: servers),
         ]
+        sections = [.section("quick", title: String(localized: "Hızlı erişim", bundle: .live), children: quick)]
+        if !bookmarks.isEmpty {
+            sections.append(.section("bookmarks", title: String(localized: "Yer imleri", bundle: .live), children: bookmarks))
+        }
+        sections += driveSections
+        let collapsed = Preferences.collapsedSections
+        isRebuilding = true
         outline.reloadData()
-        sections.forEach { outline.expandItem($0) }
+        for section in sections where !collapsed.contains(section.sectionID ?? "") { outline.expandItem(section) }
+        isRebuilding = false
         if let highlighted { highlight(highlighted) }
     }
 
     /// Etkin sekmenin klasörü kenar çubuğunda varsa onu seçili gösterir.
     func highlight(_ url: URL) {
         highlighted = url
-        let path = url.standardizedFileURL.path
+        let key = url.locationKey
         let serverKey = url.isRemote ? RemoteURL.serverKey(url) : nil
         suppressSelection = true
         defer { suppressSelection = false }
-        for row in 0..<outline.numberOfRows {
-            guard let node = outline.item(atRow: row) as? SidebarNode else { continue }
-            // Sunucu sekmesinde kayıtlı sunucusu seçili görünür.
-            let matches = serverKey != nil
-                ? (node.server.flatMap { $0.kind.isRemote ? $0.remoteURL(path: "/") : nil }.map(RemoteURL.serverKey)
-                   ?? node.url.flatMap { $0.isRemote ? RemoteURL.serverKey($0) : nil }) == serverKey
-                : node.url?.standardizedFileURL.path == path
-            if matches {
-                outline.selectRowIndexes([row], byExtendingSelection: false)
-                return
+        let nodes = (0..<outline.numberOfRows).map { outline.item(atRow: $0) as? SidebarNode }
+        // Klasörün kendi satırı; birden çoksa (ör. yer imi yapılmış disk) tıklanan satır seçili kalır.
+        var rows = nodes.indices.filter { nodes[$0]?.url?.locationKey == key }
+        if rows.contains(outline.selectedRow) { rows = [outline.selectedRow] }
+        // Sunucu sekmesinde kayıtlı sunucusu (telefonda telefon) seçili görünür; yer imi yalnızca kendi klasöründe.
+        if rows.isEmpty, let serverKey {
+            rows = nodes.indices.filter { row in
+                guard let node = nodes[row], node.bookmark == nil else { return false }
+                let url = node.server.flatMap { $0.kind.isRemote ? $0.remoteURL(path: "/") : nil } ?? node.url
+                return url.map { $0.isRemote && RemoteURL.serverKey($0) == serverKey } ?? false
             }
         }
-        outline.deselectAll(nil)
+        if let row = rows.first {
+            outline.selectRowIndexes([row], byExtendingSelection: false)
+        } else {
+            outline.deselectAll(nil)
+        }
     }
 
     /// Tema değişti: zemin tonu, simgelerin ve başlık şeridinin vurgu rengi yenilenir.
@@ -203,6 +247,18 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
         (item as? SidebarNode)?.isSection ?? false
+    }
+
+    // MARK: Bölümleri açma / kapama
+
+    func outlineViewItemDidExpand(_ notification: Notification) { rememberSection(notification, collapsed: false) }
+    func outlineViewItemDidCollapse(_ notification: Notification) { rememberSection(notification, collapsed: true) }
+
+    private func rememberSection(_ notification: Notification, collapsed: Bool) {
+        guard !isRebuilding, let id = (notification.userInfo?["NSObject"] as? SidebarNode)?.sectionID else { return }
+        if collapsed { Preferences.collapsedSections.insert(id) } else { Preferences.collapsedSections.remove(id) }
+        // Açılan bölümde etkin klasörün satırı varsa yeniden seçili görünsün.
+        if !collapsed, let highlighted { highlight(highlighted) }
     }
 
     // MARK: Görünüm
@@ -300,7 +356,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     func driveMenu(current: URL?) -> (menu: NSMenu, selected: NSMenuItem?) {
         let menu = NSMenu()
         var selected: NSMenuItem?
-        for (index, section) in sections.dropFirst().enumerated() {
+        for (index, section) in driveSections.enumerated() {
             if index > 0 { menu.addItem(.separator()) }
             for node in section.children {
                 let item = NSMenuItem(title: node.title, action: #selector(driveMenuChosen(_:)), keyEquivalent: "")
@@ -319,6 +375,21 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     @objc private func driveMenuChosen(_ sender: NSMenuItem) {
         if let node = sender.representedObject as? SidebarNode { open(node) }
+    }
+
+    /// Geliştirme denemesi: ilk yer imi satırına tıklar ya da sağ tık menüsünü verir; seçili satırın adı.
+    private var debugBookmarkRow: Int? {
+        (0..<outline.numberOfRows).first { (outline.item(atRow: $0) as? SidebarNode)?.bookmark != nil }
+    }
+    func debugToggleSection(_ id: String) {
+        guard let section = sections.first(where: { $0.sectionID == id }) else { return }
+        if outline.isItemExpanded(section) { outline.collapseItem(section) } else { outline.expandItem(section) }
+    }
+    func debugOpenBookmark() { if let row = debugBookmarkRow { outline.selectRowIndexes([row], byExtendingSelection: false) } }
+    func debugBookmarkMenu() -> NSMenu? { debugBookmarkRow.flatMap { contextMenu(row: $0) } }
+    var debugSummary: String {
+        let selected = (outline.item(atRow: outline.selectedRow) as? SidebarNode).map { $0.title + ($0.bookmark == nil ? "" : " (yer imi)") }
+        return sections.map { "\($0.title)\(outline.isItemExpanded($0) ? "" : " (kapalı)"): \($0.children.map(\.title))" }.joined(separator: " | ") + " | seçili: \(selected ?? "-")"
     }
 
     /// Bkz. DebugSnapshot: "Yeni bağlantı…" satırının pencere koordinatlarındaki ortası.
@@ -345,6 +416,12 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             menu.addItem(ClosureMenuItem(title: String(localized: "Sunucuya Bağlan…", bundle: .live), symbol: "plus.circle") { [weak self] in self?.onShowConnect?() })
         } else if let url = node.url {
             menu.addItem(ClosureMenuItem(title: String(localized: "Aç", bundle: .live), symbol: "folder") { [weak self] in self?.onNavigate?(url) })
+            if let bookmark = node.bookmark {
+                menu.addItem(.separator())
+                menu.addItem(ClosureMenuItem(title: String(localized: "Yer imlerinden kaldır", bundle: .live), symbol: "bookmark.slash") {
+                    BookmarkStore.remove([bookmark])
+                })
+            }
             if node.isEjectable {
                 menu.addItem(.separator())
                 menu.addItem(ClosureMenuItem(title: String(localized: "Çıkar", bundle: .live), symbol: "eject") { [weak self] in self?.onEject?(url) })

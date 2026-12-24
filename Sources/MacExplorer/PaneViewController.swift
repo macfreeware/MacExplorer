@@ -909,17 +909,27 @@ final class PaneViewController: NSViewController {
     // MARK: Sekmeler
 
     /// Yeni sekme; klasör verilmezse Windows 11 Gezgini gibi başlangıç yeri (Ana Klasör) açılır.
-    func newTab(url: URL? = nil, activate: Bool = true) {
+    func newTab(url: URL? = nil, color: TabColor? = nil, activate: Bool = true) {
         tab.selectedURLs = selectedURLs
         let newTab = TabState(url: url ?? FileManager.default.homeDirectoryForCurrentUser)
         newTab.viewMode = tab.viewMode
+        newTab.color = color
         tabs.insert(newTab, at: selectedTab + 1)
         if activate {
             selectedTab += 1
             showCurrentTab()
         } else {
-            tabBar.update(titles: tabs.map(\.title), selected: selectedTab)
+            updateTabBar()
         }
+    }
+
+    private func updateTabBar() {
+        tabBar.update(titles: tabs.map(\.title), colors: tabs.map(\.color), selected: selectedTab)
+    }
+
+    func setColor(_ color: TabColor?, of target: TabState) {
+        target.color = color
+        updateTabBar()
     }
 
     func closeTab(at index: Int) {
@@ -931,12 +941,12 @@ final class PaneViewController: NSViewController {
         tabs.remove(at: index)
         if index < selectedTab {
             selectedTab -= 1
-            tabBar.update(titles: tabs.map(\.title), selected: selectedTab)
+            updateTabBar()
         } else if index == selectedTab {
             selectedTab = min(index, tabs.count - 1)
             showCurrentTab()
         } else {
-            tabBar.update(titles: tabs.map(\.title), selected: selectedTab)
+            updateTabBar()
         }
     }
 
@@ -971,7 +981,7 @@ final class PaneViewController: NSViewController {
             tabs.remove(at: from)
             tabs.insert(moved, at: min(to, tabs.count))
             selectedTab = tabs.firstIndex(where: { $0 === selected }) ?? 0
-            tabBar.update(titles: tabs.map(\.title), selected: selectedTab)
+            updateTabBar()
             return
         }
         receive(moved, at: index, from: source)
@@ -1010,13 +1020,14 @@ final class PaneViewController: NSViewController {
         removeTab(moved)
     }
 
-    /// Sekmenin kopyası (geçmiş, sıralama, görünüm ve seçimle) yeni pencerede açılır; asıl sekme yerinde kalır.
+    /// Sekmenin kopyası (geçmiş, sıralama, görünüm, renk ve seçimle) yeni pencerede açılır; asıl sekme yerinde kalır.
     /// Sekmeyi pencerenin dışına sürüklemek ise taşır (bkz. `moveTabToNewWindow`).
     func openTabInNewWindow(_ source: TabState) {
         let copy = TabState(url: source.url)
         copy.history = source.history
         copy.sort = source.sort
         copy.viewMode = source.viewMode
+        copy.color = source.color
         copy.selectedURLs = source === tab ? selectedURLs : source.selectedURLs
         (NSApp.delegate as? AppDelegate)?.newWindow(with: copy, at: nil)
     }
@@ -1037,8 +1048,11 @@ final class PaneViewController: NSViewController {
         add(String(localized: "Sekmeyi çoğalt", bundle: .live), "plus.square.on.square") { [weak self] in
             guard let self, let i = self.tabs.firstIndex(where: { $0 === target }) else { return }
             self.selectTab(i)
-            self.newTab(url: target.url)
+            self.newTab(url: target.url, color: target.color)
         }
+        menu.addItem(tabColorItem(for: target))
+        menu.addItem(.separator())
+        menu.addItem(BookmarkStore.menuItem(for: [(target.url, target.title)]))
         menu.addItem(.separator())
         add(String(localized: "Sekmeyi yeni pencerede aç", bundle: .live), "macwindow.badge.plus") { [weak self] in
             self?.openTabInNewWindow(target)
@@ -1064,6 +1078,25 @@ final class PaneViewController: NSViewController {
             self.showCurrentTab()
         }
         return menu
+    }
+
+    /// "Sekme rengi" alt menüsü; geçerli seçim işaretlidir.
+    private func tabColorItem(for target: TabState) -> NSMenuItem {
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        func add(_ title: String, _ color: TabColor?) {
+            let item = ClosureMenuItem(title: title) { [weak self] in self?.setColor(color, of: target) }
+            item.image = color?.swatch
+            item.state = target.color == color ? .on : .off
+            submenu.addItem(item)
+        }
+        add(String(localized: "Renk yok", bundle: .live), nil)
+        submenu.addItem(.separator())
+        for color in TabColor.allCases { add(color.title, color) }
+        let parent = NSMenuItem(title: String(localized: "Sekme rengi", bundle: .live), action: nil, keyEquivalent: "")
+        parent.setSymbol("paintpalette")
+        parent.submenu = submenu
+        return parent
     }
 
     /// Geliştirme denemesi: etkin sekmenin sağ tık menüsü.
@@ -1188,7 +1221,7 @@ final class PaneViewController: NSViewController {
         forwardButton.isEnabled = canGoForward
         upButton.isEnabled = canGoUp
         searchField.placeholderString = String(localized: "Ara: \(tab.title)", bundle: .live)
-        tabBar.update(titles: tabs.map(\.title), selected: selectedTab)
+        updateTabBar()
         delegate?.paneDidChangeLocation(self)
     }
 
@@ -1305,7 +1338,7 @@ final class PaneViewController: NSViewController {
                 state.selectedURLs = []
             }
         }
-        tabBar.update(titles: tabs.map(\.title), selected: selectedTab)
+        updateTabBar()
     }
 
     /// Seçim ya da liste değişti (önizleme bölmesi için).

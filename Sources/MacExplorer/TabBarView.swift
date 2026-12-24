@@ -54,7 +54,7 @@ final class TabBarView: NSView, NSDraggingSource {
 
     override var isFlipped: Bool { true }
 
-    func update(titles: [String], selected: Int) {
+    func update(titles: [String], colors: [TabColor?], selected: Int) {
         while tabViews.count > titles.count { tabViews.removeLast().removeFromSuperview() }
         while tabViews.count < titles.count {
             let v = TabItemView()
@@ -79,6 +79,7 @@ final class TabBarView: NSView, NSDraggingSource {
         }
         for (i, v) in tabViews.enumerated() {
             v.title = titles[i]
+            v.color = colors[i]
             v.isSelected = i == selected
             v.paneActive = isActive
         }
@@ -177,6 +178,10 @@ final class TabItemView: NSView {
     var title = "" {
         didSet { label.stringValue = title; toolTip = title }
     }
+    /// Kullanıcının seçtiği sekme rengi (nil: renksiz).
+    var color: TabColor? {
+        didSet { if oldValue != color { needsDisplay = true } }
+    }
     var isSelected = false {
         didSet { needsDisplay = true; updateCloseButton() }
     }
@@ -192,6 +197,7 @@ final class TabItemView: NSView {
 
     init() {
         super.init(frame: .zero)
+        clipsToBounds = true   // seçili sekmenin sınır dışındaki alt köşeleri gezinme çubuğuna çizilmesin
         label.lineBreakMode = .byTruncatingTail
         label.font = .systemFont(ofSize: 12)
         closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: String(localized: "Sekmeyi kapat", bundle: .live))?
@@ -221,12 +227,15 @@ final class TabItemView: NSView {
         let r = bounds
         if isSelected {
             // Alt köşeler sınırın dışında kalır: sekme alttaki gezinme çubuğuyla birleşik görünür.
-            Theme.current.chromeColor.setFill()
+            (color?.fill(selected: true, hovering: hovering, appearance: effectiveAppearance) ?? Theme.current.chromeColor).setFill()
             NSBezierPath(roundedRect: NSRect(x: r.minX, y: r.minY, width: r.width, height: r.height + 8), xRadius: 7, yRadius: 7).fill()
             if paneActive {
                 Theme.current.accentColor.setFill()
                 NSBezierPath(roundedRect: NSRect(x: r.minX + 8, y: r.minY, width: r.width - 16, height: 2.5), xRadius: 1.25, yRadius: 1.25).fill()
             }
+        } else if let color {
+            color.fill(selected: false, hovering: hovering, appearance: effectiveAppearance).setFill()
+            NSBezierPath(roundedRect: r.insetBy(dx: 2, dy: 3), xRadius: 6, yRadius: 6).fill()
         } else if hovering {
             NSColor.quaternaryLabelColor.setFill()
             NSBezierPath(roundedRect: r.insetBy(dx: 2, dy: 3), xRadius: 6, yRadius: 6).fill()

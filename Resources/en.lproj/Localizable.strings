@@ -276,6 +276,15 @@
 "Sağ tıkla sıkıştır, çıkar" = "Compress and extract from the right-click menu";
 "Sağ tıkla sıkıştırma ve çıkarma için ücretsiz MacRAR'ı kurun." = "Install the free MacRAR to compress and extract from the right-click menu.";
 "Sekme çubuğu, liste, seçim ve vurgu renkleri." = "Tab bar, list, selection and accent colours.";
+"Gri" = "Grey";
+"Kırmızı" = "Red";
+"Mavi" = "Blue";
+"Mor" = "Purple";
+"Renk yok" = "No colour";
+"Sarı" = "Yellow";
+"Sekme rengi" = "Tab colour";
+"Turuncu" = "Orange";
+"Yeşil" = "Green";
 "Sekmeler ve çift panel" = "Tabs and dual pane";
 "Sekmeler, paneller ve pencereler" = "Tabs, panes and windows";
 "Sekmeyi diğer panele taşı" = "Move tab to other pane";
@@ -385,6 +394,10 @@
 "Yeniden Adlandır" = "Rename";
 "Yeniden adlandır" = "Rename";
 "Yenile" = "Refresh";
+"Bu klasör zaten Hızlı erişim’de." = "This folder is already in Quick access.";
+"Yer imleri" = "Bookmarks";
+"Yer imlerinden kaldır" = "Remove from bookmarks";
+"Yer imlerine ekle" = "Add to bookmarks";
 "Yerel dosya okunamadı: %@" = "Could not read the local file: %@";
 "Yerel dosya oluşturulamadı: %@" = "Could not create the local file: %@";
 "Yinele" = "Redo";

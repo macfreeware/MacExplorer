@@ -2,7 +2,7 @@ import AppKit
 import MacExplorerCore
 
 /// Oturumu hatırlama: kapanırken açık pencereler (konum, kenar çubuğu, çift panel, etkin panel) ve her
-/// sekme (klasör, Geri/İleri geçmişi, görünüm, sıralama, seçim) kaydedilir; açılışta kaldığı gibi geri yüklenir.
+/// sekme (klasör, Geri/İleri geçmişi, görünüm, sıralama, seçim, renk) kaydedilir; açılışta kaldığı gibi geri yüklenir.
 /// Son pencere kapatılınca onun durumu saklanır: Dock'tan yeniden açınca o pencere geri gelir.
 @MainActor
 enum SessionStore {
@@ -18,6 +18,8 @@ enum SessionStore {
         var sortColumn: String
         var ascending: Bool
         var selected: [String]
+        /// 1.3.19 ve öncesinin kayıtlarında yoktur.
+        var color: String?
     }
 
     struct SavedWindow: Codable {
@@ -65,7 +67,7 @@ enum SessionStore {
     private static func encode(_ tab: TabState) -> SavedTab {
         SavedTab(path: string(tab.url), back: tab.history.backStack.map(string), forward: tab.history.forwardStack.map(string),
                  viewMode: tab.viewMode.rawValue, sortColumn: tab.sort.column.rawValue, ascending: tab.sort.ascending,
-                 selected: tab.selectedURLs.map(string))
+                 selected: tab.selectedURLs.map(string), color: tab.color?.rawValue)
     }
 
     /// Arşivin içi saklanmaz: arşivin bulunduğu klasör olarak geri gelir.
@@ -99,6 +101,7 @@ enum SessionStore {
         tab.viewMode = ViewMode(rawValue: t.viewMode) ?? .details
         tab.sort = FileSort(column: SortColumn(rawValue: t.sortColumn) ?? .name, ascending: t.ascending)
         tab.selectedURLs = t.selected.map(url)
+        tab.color = t.color.flatMap(TabColor.init(rawValue:))
         return tab
     }
 

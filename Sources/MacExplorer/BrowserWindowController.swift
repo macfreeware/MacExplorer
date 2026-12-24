@@ -677,7 +677,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
             let windows = NSApp.windows.compactMap { $0.windowController as? BrowserWindowController }.filter { $0.window?.isVisible == true }
             print("Pencere sayısı:", windows.count)
             for (i, w) in windows.enumerated() {
-                print("  pencere \(i + 1): sol", w.workspace.left.tabs.map(\.title), w.workspace.isDualPane ? "sağ \(w.workspace.right.tabs.map(\.title))" : "")
+                let names = { (pane: PaneViewController) in pane.tabs.map { $0.title + ($0.color.map { " (\($0.rawValue))" } ?? "") } }
+                print("  pencere \(i + 1): sol", names(w.workspace.left), w.workspace.isDualPane ? "sağ \(names(w.workspace.right))" : "")
             }
         case "windows?":
             print("Açık pencereler:", NSApp.windows.filter(\.isVisible).map { $0.title + ($0.parent === window ? " (bağlı)" : "") })
@@ -713,6 +714,16 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
         case "menu-item": DebugSnapshot.dump(pane.contextMenu(row: pane.selectionIndexes.first ?? -1))
         case "menu-bg": DebugSnapshot.dump(pane.contextMenu(row: -1))
         case "menu-tab": pane.debugTabMenu().map { DebugSnapshot.dump($0) }
+        // Yer imleri, gerçek menü öğeleriyle: sekme ya da seçili öğe menüsünden ekle / kaldır, kenar çubuğundan aç / kaldır
+        case "bookmark", "bookmark-item", "bookmark-remove":
+            let menu = step == "bookmark" ? pane.debugTabMenu() : step == "bookmark-remove" ? sidebar.debugBookmarkMenu()
+                : pane.contextMenu(row: pane.selectionIndexes.first ?? -1)
+            let titles = [String(localized: "Yer imlerine ekle", bundle: .live), String(localized: "Yer imlerinden kaldır", bundle: .live)]
+            guard let menu, let i = menu.items.firstIndex(where: { titles.contains($0.title) }) else { return print("Yer imi komutu yok") }
+            print("Yer imi:", menu.items[i].title, menu.items[i].isEnabled ? "" : "(kapalı)")
+            if menu.items[i].isEnabled { menu.performActionForItem(at: i) }
+        case "bookmark-open": sidebar.debugOpenBookmark()
+        case "sidebar?": print("Kenar çubuğu:", sidebar.debugSummary, "| klasör:", pane.tab.url.path)
         case "list?":
             print("Konum:", pane.tab.url.absoluteString, "| başlık:", pane.tab.title, "| öğe:", pane.shown.count)
             for item in pane.shown.prefix(12) {
@@ -765,6 +776,13 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
             // Ağ paylaşımına bağlanma: smb://10.255.255.1/paylasim (parola sorulmaz, kayıt tutulmaz)
             if step.hasPrefix("smb:"), let server = ServerBookmark(address: step) {
                 ServerConnector.connect(server, password: "x", over: window) { [weak self] url in self?.pane.navigate(to: url) }
+            }
+            // Kenar çubuğu bölümünü açar / kapatır: section:quick
+            if step.hasPrefix("section:") { return sidebar.debugToggleSection(String(step.dropFirst(8))) }
+            // Etkin sekmenin rengi (tanınmayan ad rengi kaldırır): tabcolor:red
+            if step.hasPrefix("tabcolor:") {
+                pane.setColor(TabColor(rawValue: String(step.dropFirst(9))), of: pane.tab)
+                return
             }
             // Tuşa basma (tuş kodu, isteğe bağlı ctrl/cmd/shift): key:49, key:49:ctrl
             if step.hasPrefix("key:") {
