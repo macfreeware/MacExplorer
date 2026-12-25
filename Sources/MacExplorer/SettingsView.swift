@@ -170,7 +170,7 @@ private struct GeneralSettings: View {
             }
             Section {
                 ToggleRow(symbol: "arrow.down.circle", color: .teal, title: "Güncellemeleri otomatik denetle",
-                          subtitle: "Günde bir kez GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur.",
+                          subtitle: "Açılışta ve açık kaldıkça birkaç saatte bir GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur.",
                           isOn: $updateAutoCheck)
                 HStack {
                     Text(verbatim: String(localized: "Sürüm \(Updater.currentVersion)", bundle: .live)).foregroundStyle(.secondary)

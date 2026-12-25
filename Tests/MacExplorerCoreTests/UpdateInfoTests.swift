@@ -105,12 +105,31 @@ final class UpdateInfoTests: XCTestCase {
     }
 
     func testCheckDue() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000), hour: TimeInterval = 3600
+        func due(_ secondsAgo: TimeInterval, _ interval: TimeInterval) -> Bool {
+            UpdateInfo.isCheckDue(lastCheck: now.addingTimeInterval(-secondsAgo), now: now, interval: interval)
+        }
+        XCTAssertTrue(UpdateInfo.isCheckDue(lastCheck: Date(timeIntervalSince1970: 0), now: now, interval: UpdateInfo.runningInterval))   // hiç denetlenmedi
+        // Açılışta: bir saatten eski denetim yenilenir.
+        XCTAssertTrue(due(2 * hour, UpdateInfo.launchInterval))
+        XCTAssertFalse(due(0.5 * hour, UpdateInfo.launchInterval))
+        // Açık kaldıkça: altı saat.
+        XCTAssertTrue(due(7 * hour, UpdateInfo.runningInterval))
+        XCTAssertFalse(due(5 * hour, UpdateInfo.runningInterval))
+        XCTAssertTrue(due(-hour, UpdateInfo.runningInterval))       // saat geri alındı
+    }
+
+    func testShouldOffer() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
-        XCTAssertTrue(UpdateInfo.isCheckDue(lastCheck: Date(timeIntervalSince1970: 0), now: now))      // hiç denetlenmedi
-        XCTAssertTrue(UpdateInfo.isCheckDue(lastCheck: now.addingTimeInterval(-25 * 3600), now: now))
-        XCTAssertFalse(UpdateInfo.isCheckDue(lastCheck: now.addingTimeInterval(-23 * 3600), now: now))
-        XCTAssertFalse(UpdateInfo.isCheckDue(lastCheck: now, now: now))
-        XCTAssertTrue(UpdateInfo.isCheckDue(lastCheck: now.addingTimeInterval(3600), now: now))       // saat geri alındı
+        func offer(_ version: String, skipped: String? = nil, snoozed: String? = nil, hoursAgo: Double = 0) -> Bool {
+            UpdateInfo.shouldOffer(version, skipped: skipped, snoozed: snoozed, snoozedAt: now.addingTimeInterval(-hoursAgo * 3600), now: now)
+        }
+        XCTAssertTrue(offer("1.3.21"))
+        XCTAssertFalse(offer("1.3.21", skipped: "1.3.21"))
+        XCTAssertFalse(offer("1.3.21", skipped: "1.3.21", snoozed: "1.3.21", hoursAgo: 48))
+        XCTAssertFalse(offer("1.3.21", snoozed: "1.3.21", hoursAgo: 23))
+        XCTAssertTrue(offer("1.3.21", snoozed: "1.3.21", hoursAgo: 25))
+        XCTAssertTrue(offer("1.3.22", skipped: "1.3.21", snoozed: "1.3.21", hoursAgo: 1))   // daha yeni sürüm
     }
 
     func testChecksum() {

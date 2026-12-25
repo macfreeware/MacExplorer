@@ -65,9 +65,23 @@ public enum UpdateInfo {
 
     /// Otomatik denetleme zamanı geldi mi: son başarılı denetimden bu yana `interval` geçtiyse. Saat geri alınmışsa
     /// (son denetim gelecekte görünüyorsa) da denetlenir; yoksa saat düzelene kadar hiç bakılmazdı.
-    public static func isCheckDue(lastCheck: Date, now: Date = Date(), interval: TimeInterval = 24 * 3600) -> Bool {
+    public static func isCheckDue(lastCheck: Date, now: Date = Date(), interval: TimeInterval) -> Bool {
         let elapsed = now.timeIntervalSince(lastCheck)
         return elapsed > interval || elapsed < 0
+    }
+
+    /// Açılışta: art arda açıp kapatmak GitLab'a her seferinde sormasın.
+    public static let launchInterval: TimeInterval = 3600
+    /// Uygulama açık kaldıkça.
+    public static let runningInterval: TimeInterval = 6 * 3600
+    /// "Sonra" denen sürüm bu süre boyunca kendiliğinden yeniden sorulmaz.
+    public static let snoozeInterval: TimeInterval = 24 * 3600
+
+    /// Otomatik denetlemede bulunan sürüm sorulsun mu: atlanan sürüm hiç, "Sonra" denen sürüm bir gün sorulmaz.
+    /// Daha yeni bir sürüm çıkarsa ikisi de geçersizdir.
+    public static func shouldOffer(_ version: String, skipped: String?, snoozed: String?, snoozedAt: Date, now: Date = Date()) -> Bool {
+        if version == skipped { return false }
+        return version != snoozed || isCheckDue(lastCheck: snoozedAt, now: now, interval: snoozeInterval)
     }
 
     /// Güncelleme penceresinde gösterilecek kısım: sürüm notundan yalnızca yenilikler.

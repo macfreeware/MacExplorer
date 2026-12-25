@@ -33,26 +33,27 @@ enum Updater {
 
     // MARK: Denetleme
 
-    private static var dailyTimer: Timer?
+    private static var pollTimer: Timer?
 
-    /// Açılışta ve uygulama açık kaldıkça saatte bir yoklar: ayar açıksa ve son başarılı denetimden bu yana bir gün
-    /// geçtiyse sessizce bakar (yalnızca yeni sürüm varsa sorar). Ayar sonradan açılırsa da bir sonraki yoklamada geçerli olur.
-    /// Bağlantı yoksa son denetim değişmez; bir saat sonra yeniden denenir.
+    /// Ayar açıksa sessizce bakar (yalnızca yeni sürüm varsa sorar): açılışta, son başarılı denetimden bu yana bir saat
+    /// geçtiyse; uygulama açık kaldıkça saatte bir yoklayıp altı saat geçtiyse. Ayar sonradan açılırsa da bir sonraki yoklamada geçerli olur.
+    /// Bağlantı yoksa son denetim değişmez; sonraki yoklamalarda yeniden denenir.
     static func checkAutomatically() {
         guard !RemoteSessions.isDebugRun else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { checkIfDue() }
-        guard dailyTimer == nil else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { checkIfDue(interval: UpdateInfo.launchInterval) }
+        guard pollTimer == nil else { return }
         let timer = Timer(timeInterval: 3600, repeats: true) { _ in
-            MainActor.assumeIsolated { checkIfDue() }
+            MainActor.assumeIsolated { checkIfDue(interval: UpdateInfo.runningInterval) }
         }
         timer.tolerance = 600   // macOS yoklamayı başka uyanmalarla birleştirebilsin
         RunLoop.main.add(timer, forMode: .common)
-        dailyTimer = timer
+        pollTimer = timer
     }
 
-    private static func checkIfDue() {
-        guard Preferences.updateAutoCheck,
-              UpdateInfo.isCheckDue(lastCheck: Date(timeIntervalSince1970: Preferences.updateLastCheck)) else { return }
+    private static func checkIfDue(interval: TimeInterval) {
+        // Yanıtlanmamış bir soru açıkken (ör. gece boyu duran güncelleme penceresi) üstüne ikincisi açılmaz.
+        guard Preferences.updateAutoCheck, NSApp.modalWindow == nil,
+              UpdateInfo.isCheckDue(lastCheck: Date(timeIntervalSince1970: Preferences.updateLastCheck), interval: interval) else { return }
         check(userInitiated: false)
     }
 
@@ -85,7 +86,9 @@ enum Updater {
                 }
             case .newer(let release):
                 if installWithoutAsking { return install(release) }
-                if !userInitiated, Preferences.updateSkippedVersion == release.version { return }
+                let snoozed = Preferences.updateSnoozed
+                if !userInitiated, !UpdateInfo.shouldOffer(release.version, skipped: Preferences.updateSkippedVersion,
+                                                           snoozed: snoozed.version, snoozedAt: snoozed.at) { return }
                 offer(release)
             case .failed(let message):
                 if userInitiated { inform(String(localized: "Güncellemeler denetlenemedi.", bundle: .live), message) }
@@ -184,7 +187,7 @@ enum Updater {
         case .alertThirdButtonReturn:
             Preferences.updateSkippedVersion = release.version
         default:
-            break
+            Preferences.updateSnoozed = (release.version, Date())
         }
     }
 

@@ -591,7 +591,7 @@
 "Güncellemeler denetlenemedi." = "Could not check for updates.";
 "Güncellemeleri Denetle…" = "Check for Updates…";
 "Güncellemeleri otomatik denetle" = "Check for updates automatically";
-"Günde bir kez GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur." = "Once a day the latest release on GitLab is checked; if there is a new version you are asked, with its release notes.";
+"Açılışta ve açık kaldıkça birkaç saatte bir GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur." = "The latest release on GitLab is checked at launch and every few hours while the app is open; if there is a new version you are asked, with its release notes.";
 "İndirilen dosyanın özeti tutmuyor; dosya bozuk ya da değiştirilmiş olabilir." = "The checksum of the downloaded file does not match; the file may be damaged or altered.";
 "İndirme Sayfasını Aç" = "Open Download Page";
 "İsterseniz yeni sürümü indirme sayfasından elle kurabilirsiniz." = "You can install the new version by hand from the download page.";

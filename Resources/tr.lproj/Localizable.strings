@@ -602,7 +602,7 @@
 "Güncellemeler denetlenemedi." = "Güncellemeler denetlenemedi.";
 "Güncellemeleri Denetle…" = "Güncellemeleri Denetle…";
 "Güncellemeleri otomatik denetle" = "Güncellemeleri otomatik denetle";
-"Günde bir kez GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur." = "Günde bir kez GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur.";
+"Açılışta ve açık kaldıkça birkaç saatte bir GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur." = "Açılışta ve açık kaldıkça birkaç saatte bir GitLab'daki son sürüme bakılır; yeni sürüm varsa notlarıyla sorulur.";
 "İndirilen dosyanın özeti tutmuyor; dosya bozuk ya da değiştirilmiş olabilir." = "İndirilen dosyanın özeti tutmuyor; dosya bozuk ya da değiştirilmiş olabilir.";
 "İndirme Sayfasını Aç" = "İndirme Sayfasını Aç";
 "İsterseniz yeni sürümü indirme sayfasından elle kurabilirsiniz." = "İsterseniz yeni sürümü indirme sayfasından elle kurabilirsiniz.";

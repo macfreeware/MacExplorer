@@ -86,9 +86,11 @@ enum Preferences {
         static let updateAutoCheck = "updateAutoCheck"
         static let updateLastCheck = "updateLastCheck"
         static let updateSkippedVersion = "updateSkippedVersion"
+        static let updateSnoozedVersion = "updateSnoozedVersion"
+        static let updateSnoozedAt = "updateSnoozedAt"
     }
 
-    /// Güncellemeler günde bir kez kendiliğinden denetlenir (Ayarlar ▸ Genel; varsayılan açık).
+    /// Güncellemeler açılışta ve açık kaldıkça birkaç saatte bir kendiliğinden denetlenir (Ayarlar ▸ Genel; varsayılan açık).
     static var updateAutoCheck: Bool { UserDefaults.standard.object(forKey: Key.updateAutoCheck) as? Bool ?? true }
 
     static var updateLastCheck: Double {
@@ -100,6 +102,18 @@ enum Preferences {
     static var updateSkippedVersion: String? {
         get { UserDefaults.standard.string(forKey: Key.updateSkippedVersion) }
         set { UserDefaults.standard.set(newValue, forKey: Key.updateSkippedVersion) }
+    }
+
+    /// "Sonra" denen sürüm ve zamanı: otomatik denetleme onu bir gün boyunca yeniden sormaz.
+    static var updateSnoozed: (version: String?, at: Date) {
+        get {
+            (UserDefaults.standard.string(forKey: Key.updateSnoozedVersion),
+             Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: Key.updateSnoozedAt)))
+        }
+        set {
+            UserDefaults.standard.set(newValue.version, forKey: Key.updateSnoozedVersion)
+            UserDefaults.standard.set(newValue.at.timeIntervalSince1970, forKey: Key.updateSnoozedAt)
+        }
     }
 
     /// Desene göre seçim (Num + / Num −) ve tersine çevirme (Num *) klasörleri de kapsar mı (Ayarlar ▸ Genel; varsayılan kapalı).
