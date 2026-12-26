@@ -116,11 +116,14 @@ private struct GeneralSettings: View {
     @AppStorage(Preferences.Key.showHidden) private var showHidden = false
     @AppStorage(Preferences.Key.restoreSession) private var restoreSession = true
     @AppStorage(Preferences.Key.sizeDisplay) private var sizeDisplay: SizeDisplay = .automatic
+    @AppStorage(Preferences.Key.folderSizes) private var folderSizes = false
     @AppStorage(Preferences.Key.selectIncludesFolders) private var selectIncludesFolders = false
     @AppStorage(Preferences.Key.confirmTrash) private var confirmTrash = true
     @AppStorage(Preferences.Key.updateAutoCheck) private var updateAutoCheck = true
     @AppStorage(Preferences.Key.androidConnection) private var androidConnection: AndroidConnection = .automatic
     @State private var fullDiskAccess = FullDiskAccess.isGranted
+    @State private var hasFolderStyles = !FolderStyles.book.isEmpty
+    @State private var confirmStyleReset = false
     @State private var language = AppLanguage.saved
 
     var body: some View {
@@ -154,6 +157,9 @@ private struct GeneralSettings: View {
                     .labelsHidden()
                     .fixedSize()
                 }
+                ToggleRow(symbol: "folder", color: .indigo, title: "Klasör boyutlarını göster",
+                          subtitle: "Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.",
+                          isOn: $folderSizes)
             }
             Section {
                 SettingRow(symbol: "smartphone", color: .green, title: "Android telefon bağlantısı",
@@ -187,6 +193,19 @@ private struct GeneralSettings: View {
                         Button("Sistem Ayarları’nı Aç") { FullDiskAccess.openSettings() }
                     }
                 }
+            }
+            Section {
+                SettingRow(symbol: "folder.badge.gearshape", color: .blue, title: "Klasör görünümleri",
+                           subtitle: "Klasöre sağ tık ▸ Klasör görünümü ile verilen renk ve simgeler. Yalnızca MacExplorer’da görünür, klasörlere bir şey yazılmaz.") {
+                    Button("Tümünü Sıfırla…") { confirmStyleReset = true }
+                        .disabled(!hasFolderStyles)
+                        .confirmationDialog("Bütün klasörlerin rengi ve simgesi kaldırılsın mı?", isPresented: $confirmStyleReset) {
+                            Button("Tümünü Sıfırla", role: .destructive) { FolderStyles.update { $0.removeAll() } }
+                        } message: {
+                            Text("Bu işlem geri alınamaz.")
+                        }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: FolderStyles.didChange)) { _ in hasFolderStyles = !FolderStyles.book.isEmpty }
             }
             Section {
                 ToggleRow(symbol: "trash", color: .red, title: "Çöp Sepeti’ne taşımadan önce sor",

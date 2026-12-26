@@ -42,6 +42,7 @@ extension PaneViewController {
             add(menu, String(localized: "Yeni sekmede aç", bundle: .live), #selector(menuOpenInNewTab))
             add(menu, String(localized: "Yeni pencerede aç", bundle: .live), #selector(menuOpenInNewWindow))
             menu.addItem(BookmarkStore.menuItem(for: folders.map { ($0.url, $0.displayName) }))
+            menu.addItem(FolderStyles.menuItem(for: folders.map(\.url)))
         }
         if !files.isEmpty, folders.isEmpty {
             let openWith = add(menu, String(localized: "Birlikte aç", bundle: .live), nil)
@@ -106,6 +107,7 @@ extension PaneViewController {
             add(menu, String(localized: "Yeni sekmede aç", bundle: .live), #selector(menuOpenInNewTab))
             add(menu, String(localized: "Yeni pencerede aç", bundle: .live), #selector(menuOpenInNewWindow))
             menu.addItem(BookmarkStore.menuItem(for: folders.map { ($0.url, $0.displayName) }))
+            menu.addItem(FolderStyles.menuItem(for: folders.map(\.url)))
         }
         if folders.isEmpty, let editor = Preferences.editorApp {
             let name = FileManager.default.displayName(atPath: editor.path).replacingOccurrences(of: ".app", with: "")

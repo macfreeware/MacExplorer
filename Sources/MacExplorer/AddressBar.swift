@@ -89,6 +89,9 @@ final class AddressBar: NSView, NSTextFieldDelegate {
         needsLayout = true
     }
 
+    /// Klasör görünümleri değişti.
+    func refreshIcons() { rebuildSegments() }
+
     /// Diskin kökünden bu klasöre kadar (başka disklerde o diskin adıyla başlar).
     private static func localChain(_ url: URL) -> [URL] {
         let target = url.standardizedFileURL
@@ -140,6 +143,10 @@ final class AddressBar: NSView, NSTextFieldDelegate {
                 : NSWorkspace.shared.icon(forFile: url.path)
             icon.size = NSSize(width: 14, height: 14)
             button.image = icon
+            button.imagePosition = .imageLeading
+        }
+        if !archiveRoot, let styled = FolderIcons.icon(for: url, size: 14) {
+            button.image = styled
             button.imagePosition = .imageLeading
         }
         let chevron = NSButton(title: "›", target: self, action: #selector(chevronClicked(_:)))
@@ -220,9 +227,7 @@ final class AddressBar: NSView, NSTextFieldDelegate {
         let next = segments.indices.contains(sender.tag + 1) ? segments[sender.tag + 1].url.path : nil
         for child in children.prefix(80) {
             let item = ClosureMenuItem(title: FileManager.default.displayName(atPath: child.path)) { [weak self] in self?.onSelectURL?(child) }
-            let icon = NSWorkspace.shared.icon(forFile: child.path)
-            icon.size = NSSize(width: 16, height: 16)
-            item.image = icon
+            item.image = IconCache.icon(for: child)
             if child.standardizedFileURL.path == next { item.state = .on }   // yoldaki bir sonraki klasör işaretli
             menu.addItem(item)
         }
@@ -253,7 +258,7 @@ final class AddressBar: NSView, NSTextFieldDelegate {
             for folder in folders.prefix(80) {
                 let child = parent.appendingPathComponent(folder.name, isDirectory: true)
                 let item = ClosureMenuItem(title: folder.name) { [weak self] in self?.onSelectURL?(child) }
-                item.image = RemoteIcons.icon(for: child, size: 16)
+                item.image = IconCache.icon(for: child)
                 if RemotePath.join(path, folder.name) == next { item.state = .on }
                 menu.addItem(item)
             }
@@ -272,13 +277,7 @@ final class AddressBar: NSView, NSTextFieldDelegate {
         for segment in hiddenSegments.reversed() {
             let url = segment.url
             let item = ClosureMenuItem(title: segment.button.title) { [weak self] in self?.onSelectURL?(url) }
-            if url.isRemote {
-                item.image = RemoteIcons.icon(for: URL(string: url.absoluteString + "/") ?? url, size: 16)
-            } else {
-                let icon = NSWorkspace.shared.icon(forFile: url.path)
-                icon.size = NSSize(width: 16, height: 16)
-                item.image = icon
-            }
+            item.image = IconCache.icon(for: url.isRemote ? URL(string: url.absoluteString + "/") ?? url : url)
             menu.addItem(item)
         }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 3), in: sender)

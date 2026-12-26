@@ -226,6 +226,8 @@ final class PaneViewController: NSViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(clipViewResized), name: NSView.frameDidChangeNotification, object: scrollView.contentView)
         NotificationCenter.default.addObserver(self, selector: #selector(clipboardChanged), name: FileClipboard.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(remoteChanged(_:)), name: RemoteSessions.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(folderSizesChanged(_:)), name: FolderSizes.didChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(folderStylesChanged), name: FolderStyles.didChange, object: nil)
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(volumeUnmounted(_:)), name: NSWorkspace.didUnmountNotification, object: nil)
         applyInterfaceOptions()
         applyActiveState()
@@ -238,6 +240,25 @@ final class PaneViewController: NSViewController {
     }
 
     @objc private func clipViewResized() { fitNameColumn() }
+
+    /// Klasörlere verilen renk ya da simge değişti: görünen simgeler yerinde yenilenir (seçim, kaydırma ve açık ad
+    /// düzenleme bozulmaz).
+    @objc private func folderStylesChanged() {
+        updateTabBar()
+        addressBar.refreshIcons()
+        let column = table.column(withIdentifier: .init(SortColumn.name.rawValue))
+        if tab.viewMode == .details, column >= 0 {
+            table.enumerateAvailableRowViews { rowView, row in
+                guard self.shown.indices.contains(row), self.shown[row].isDirectory else { return }
+                (rowView.view(atColumn: column) as? NSTableCellView)?.imageView?.image = IconCache.icon(for: self.shown[row].url)
+            }
+        } else {
+            for item in iconView.visibleItems() {
+                guard let i = iconView.indexPath(for: item)?.item, shown.indices.contains(i), shown[i].isDirectory else { continue }
+                item.imageView?.image = Thumbnails.icon(for: shown[i].url, size: tab.viewMode.iconSize)
+            }
+        }
+    }
 
     /// "Ad" sütunu: kullanıcı genişlik verdiyse (sürükleyerek ya da ayırıcıya çift tıklayarak) tam o genişlik; panele
     /// sığmazsa yatay kaydırılır (Windows Gezgini gibi). Vermediyse kalan alan (en çok `defaultNameWidth`); panel daralınca
@@ -863,6 +884,8 @@ final class PaneViewController: NSViewController {
     func refresh() {
         IconCache.clear()
         Thumbnails.clear()
+        FolderIcons.clear()
+        FolderSizes.markStale()
         reload()
     }
 
@@ -924,7 +947,8 @@ final class PaneViewController: NSViewController {
     }
 
     private func updateTabBar() {
-        tabBar.update(titles: tabs.map(\.title), colors: tabs.map(\.color), selected: selectedTab)
+        tabBar.update(titles: tabs.map(\.title), colors: tabs.map(\.color),
+                      icons: tabs.map { FolderIcons.icon(for: $0.url, size: 16) }, selected: selectedTab)
     }
 
     func setColor(_ color: TabColor?, of target: TabState) {
@@ -1215,6 +1239,7 @@ final class PaneViewController: NSViewController {
 
     private func locationChanged() {
         endSearch()
+        FolderSizes.cancel(for: self)
         addressBar.endEditing()
         addressBar.url = tab.url
         backButton.isEnabled = canGoBack
@@ -1375,8 +1400,9 @@ final class PaneViewController: NSViewController {
             let here = Set(filtered.map(\.url.standardizedFileURL.path))
             filtered += results.filter { !here.contains($0.url.standardizedFileURL.path) }
         }
-        shown = tab.sort.sorted(filtered)
+        shown = sorted(filtered)
         reloadList()
+        requestFolderSizesForSorting()
 
         if let errorMessage {
             placeholder.stringValue = errorMessage
@@ -1445,6 +1471,63 @@ final class PaneViewController: NSViewController {
     }
 
     private var sizeDisplay = Preferences.sizeDisplay
+    private var showsFolderSizes = Preferences.folderSizes
+
+    // MARK: Klasör boyutları (bkz. FolderSizes)
+
+    private func sorted(_ items: [FileItem]) -> [FileItem] { tab.sort.sorted(items, folderSize: FolderSizes.known) }
+
+    private func sizeText(_ item: FileItem) -> String {
+        if let size = item.size { return sizeDisplay.string(size) }
+        switch FolderSizes.state(of: item, for: self) {
+        case .unavailable: return ""
+        case .measuring: return "…"
+        case .known(let size): return sizeDisplay.string(size)
+        }
+    }
+
+    /// Boyuta göre sıralarken ekranda olmayan klasörlerin boyutu da gerekir.
+    private func requestFolderSizesForSorting() {
+        guard showsFolderSizes, tab.viewMode == .details, tab.sort.column == .size else { return }
+        for item in shown where item.isDirectory { _ = FolderSizes.state(of: item, for: self) }
+    }
+
+    /// Sırası gelen klasör hâlâ gerekli mi: satırı ekranda (ya da hemen dışında) veya liste boyuta göre sıralı.
+    func needsFolderSize(_ path: String) -> Bool {
+        guard tab.viewMode == .details else { return false }
+        if tab.sort.column == .size { return true }   // klasörden çıkılınca bekleyenler zaten silinir
+        var found = false
+        table.enumerateAvailableRowViews { _, row in
+            if !found, self.shown.indices.contains(row), self.shown[row].url.path == path { found = true }
+        }
+        return found
+    }
+
+    /// Geliştirme denemesi: sütun başlığına tıklanmış gibi sıralar.
+    func debugSort(_ column: SortColumn, ascending: Bool) {
+        table.sortDescriptors = [NSSortDescriptor(key: column.rawValue, ascending: ascending)]
+    }
+
+    @objc private func folderSizesChanged(_ note: Notification) {
+        let column = table.column(withIdentifier: .init(SortColumn.size.rawValue)), path = note.object as? String
+        guard showsFolderSizes, tab.viewMode == .details, column >= 0 else { return }
+        table.enumerateAvailableRowViews { rowView, row in
+            guard self.shown.indices.contains(row), self.shown[row].isDirectory, path == nil || self.shown[row].url.path == path else { return }
+            (rowView.view(atColumn: column) as? NSTableCellView)?.textField?.stringValue = self.sizeText(self.shown[row])
+        }
+    }
+
+    /// Bekleyen ölçüm kalmadı: liste boyuta göreyse bir kez yeniden sıralanır (her sonuçta değil, satırlar zıplamasın).
+    func folderSizesSettled() {
+        guard tab.viewMode == .details, tab.sort.column == .size, renamingURL == nil else { return }
+        let next = sorted(shown)
+        guard next.map(\.url) != shown.map(\.url) else { return }
+        let selected = Set(selectedURLs.map(\.locationKey))
+        shown = next
+        reloadList()
+        setSelection(IndexSet(shown.indices.filter { selected.contains(shown[$0].url.locationKey) }))
+    }
+
     /// Sütun genişliği kod tarafından değiştiriliyor (kullanıcı boyutlandırması sayılmaz).
     private var fittingColumns = false
     /// Ayırıcıya çift tıklanan sütun: sonraki boyut değişikliği kullanıcınınki sayılır.
@@ -1457,9 +1540,15 @@ final class PaneViewController: NSViewController {
         applyActiveState()
         // Başka pencerede değiştirilen sütun genişlikleri (sürükleme sürerken değil).
         if !fittingColumns, (table.headerView?.resizedColumn ?? -1) < 0 { applySavedColumnWidths() }
-        let size = Preferences.sizeDisplay
-        if size != sizeDisplay {
+        let size = Preferences.sizeDisplay, folderSizes = Preferences.folderSizes
+        if size != sizeDisplay || folderSizes != showsFolderSizes {
             sizeDisplay = size
+            if folderSizes != showsFolderSizes {
+                showsFolderSizes = folderSizes
+                if !folderSizes { FolderSizes.cancel(for: self) }
+                folderSizesSettled()   // boyuta göre sıralıysa sıra değişir
+                requestFolderSizesForSorting()
+            }
             if let column = table.tableColumns.firstIndex(where: { $0.identifier.rawValue == SortColumn.size.rawValue }) {
                 table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<table.numberOfRows), columnIndexes: IndexSet(integer: column))
             }
@@ -1534,7 +1623,10 @@ final class PaneViewController: NSViewController {
                 let target = RemotePath.join(base, url.lastPathComponent)
                 do {
                     try await connection.run { try await $0.rename(RemoteURL.path(of: url), to: target) }
-                    if let made = RemoteURL.make(destination, path: target, isDirectory: url.hasDirectoryPath) { created.append(made) }
+                    if let made = RemoteURL.make(destination, path: target, isDirectory: url.hasDirectoryPath) {
+                        created.append(made)
+                        FolderTracker.moved([(url, made)])
+                    }
                 } catch { errors.append("“\(url.lastPathComponent)”: \(error.localizedDescription)") }
             }
             completion(created)
@@ -1743,6 +1835,7 @@ final class PaneViewController: NSViewController {
             guard let connection = await RemoteSessions.connection(for: url, window: self?.view.window) else { return }
             do {
                 try await connection.run { try await $0.rename(RemoteURL.path(of: url), to: RemoteURL.path(of: target)) }
+                FolderTracker.moved([(url, target)])
                 self?.load(selecting: [target])
             } catch {
                 if let original { self?.replaceItem(target, with: original) }
@@ -2006,7 +2099,7 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         case .kind:
             text = item.kind
         case .size:
-            text = item.size.map { sizeDisplay.string($0) } ?? ""
+            text = sizeText(item)
         }
         cell.textField?.stringValue = text
         // Kesilen (yapıştırılmayı bekleyen) öğeler Windows'taki gibi soluk
@@ -2096,7 +2189,7 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         case .name: texts += shown.map(\.displayName)
         case .modified: texts += shown.compactMap { $0.modified.map { Formatters.date.string(from: $0) } }
         case .kind: texts += shown.map(\.kind)
-        case .size: texts += shown.compactMap { $0.size.map { sizeDisplay.string($0) } }
+        case .size: texts += shown.compactMap { ($0.size ?? FolderSizes.known($0.url)).map { sizeDisplay.string($0) } }
         case nil: texts += shown.map(locationText)
         }
         let widest = texts.reduce(0) { max($0, ($1 as NSString).size(withAttributes: attributes).width) }

@@ -79,6 +79,7 @@ enum Preferences {
         static let searchSubfolders = "searchSubfolders"
         static let previewPaneWidth = "previewPaneWidth"
         static let sizeDisplay = "sizeDisplay"
+        static let folderSizes = "folderSizes"
         static let androidConnection = "androidConnection"
         static let columnWidths = "columnWidths"
         static let selectIncludesFolders = "selectIncludesFolders"
@@ -156,6 +157,9 @@ enum Preferences {
     static var androidConnection: AndroidConnection {
         AndroidConnection(rawValue: UserDefaults.standard.string(forKey: Key.androidConnection) ?? "") ?? .automatic
     }
+
+    /// Boyut sütununda klasörlerin de boyutu (bkz. FolderSizes); varsayılan kapalı.
+    static var folderSizes: Bool { UserDefaults.standard.bool(forKey: Key.folderSizes) }
 
     static var sizeDisplay: SizeDisplay {
         SizeDisplay(rawValue: UserDefaults.standard.string(forKey: Key.sizeDisplay) ?? "") ?? .automatic

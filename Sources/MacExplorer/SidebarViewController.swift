@@ -113,6 +113,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             MainActor.assumeIsolated { self?.rebuild() }
         }
         let center = NSWorkspace.shared.notificationCenter
+        NotificationCenter.default.addObserver(forName: FolderStyles.didChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.rebuild() }
+        }
         for name in [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.rebuild() }
@@ -281,7 +284,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         let cell = outlineView.makeView(withIdentifier: id, owner: self) as? NSTableCellView ?? makeCell(id, withIcon: !node.isSection)
         cell.textField?.stringValue = node.title
         cell.toolTip = node.toolTip
-        if let symbol = node.symbol {
+        if let bookmark = node.bookmark, let styled = FolderIcons.icon(for: bookmark.url, size: 20) {
+            cell.imageView?.image = styled
+        } else if let symbol = node.symbol {
             cell.imageView?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: node.title)?
                 .withSymbolConfiguration(.init(pointSize: 16, weight: .regular))
             cell.imageView?.contentTintColor = Theme.current.accentColor
@@ -421,6 +426,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
                 menu.addItem(ClosureMenuItem(title: String(localized: "Yer imlerinden kaldır", bundle: .live), symbol: "bookmark.slash") {
                     BookmarkStore.remove([bookmark])
                 })
+                menu.addItem(FolderStyles.menuItem(for: [bookmark.url]))
             }
             if node.isEjectable {
                 menu.addItem(.separator())

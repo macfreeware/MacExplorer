@@ -127,6 +127,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
         if Preferences.previewPane { setPreviewVisible(true) }
         workspaceActivePaneDidChange()
         NotificationCenter.default.addObserver(self, selector: #selector(paneSelectionChanged(_:)), name: PaneViewController.selectionDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(folderStylesChanged), name: FolderStyles.didChange, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged), name: Theme.didChange, object: nil)
         // Gizli öğeler sağ tık menüsünden ya da Ayarlar'dan değişince araç çubuğu düğmesi de güncellensin.
         NotificationCenter.default.addObserver(self, selector: #selector(defaultsChanged), name: UserDefaults.didChangeNotification, object: nil)
@@ -573,6 +574,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
         updatePreview()
     }
 
+    @objc private func folderStylesChanged() { updatePreview() }
+
     private func updatePreview() {
         guard isPreviewVisible else { return }
         preview.show(selection: pane.selectedItems, folder: pane.tab.url, folderItemCount: pane.shown.count)
@@ -722,6 +725,21 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSToo
             guard let menu, let i = menu.items.firstIndex(where: { titles.contains($0.title) }) else { return print("Yer imi komutu yok") }
             print("Yer imi:", menu.items[i].title, menu.items[i].isEnabled ? "" : "(kapalı)")
             if menu.items[i].isEnabled { menu.performActionForItem(at: i) }
+        // Klasör görünümü, gerçek menü öğeleriyle: "style:Kırmızı", "style:Simge/Yıldız" (seçili öğelerin menüsünden)
+        case _ where step.hasPrefix("style:"):
+            var menu = pane.contextMenu(row: pane.selectionIndexes.first ?? -1).items
+                .first { $0.title == String(localized: "Klasör görünümü", bundle: .live) }?.submenu
+            let path = step.dropFirst(6).split(separator: "/").map(String.init)
+            for name in path.dropLast() { menu = menu?.items.first { $0.title == name }?.submenu }
+            guard let menu, let i = menu.items.firstIndex(where: { $0.title == path.last }) else { return print("Görünüm komutu yok:", step) }
+            print("Görünüm:", step, menu.items[i].isEnabled ? "" : "(kapalı)")
+            if menu.items[i].isEnabled { menu.performActionForItem(at: i) }
+        case "styles?":
+            print("Görünümler:", FolderStyles.book.folders.values.sorted { $0.key < $1.key }
+                .map { "\($0.url.pathComponents.suffix(2).joined(separator: "/")): \([$0.style.color, $0.style.symbol, $0.style.emoji].compactMap { $0 }.joined(separator: "+"))" })
+        case "folder-check": FolderTracker.check()
+        case "gap?": print("Ana iş parçacığının en uzun duraksaması:", DebugSnapshot.longestGap())
+        case "sort-size": pane.debugSort(.size, ascending: false)
         case "bookmark-open": sidebar.debugOpenBookmark()
         case "sidebar?": print("Kenar çubuğu:", sidebar.debugSummary, "| klasör:", pane.tab.url.path)
         case "list?":

@@ -694,3 +694,41 @@
 "Sütunu Sığacak Şekilde Boyutlandır" = "Sütunu Sığacak Şekilde Boyutlandır";
 "Tüm Sütunları Sığacak Şekilde Boyutlandır" = "Tüm Sütunları Sığacak Şekilde Boyutlandır";
 "Varsayılan Genişliklere Dön" = "Varsayılan Genişliklere Dön";
+
+/* Klasör görünümü: renk, simge, emoji */
+"Yıldız" = "Yıldız";
+"Kalp" = "Kalp";
+"Bayrak" = "Bayrak";
+"Çekiç" = "Çekiç";
+"Dişli" = "Dişli";
+"Kod" = "Kod";
+"Kitap" = "Kitap";
+"Çanta" = "Çanta";
+"Ev" = "Ev";
+"Kişi" = "Kişi";
+"Fotoğraf makinesi" = "Fotoğraf makinesi";
+"Nota" = "Nota";
+"Film şeridi" = "Film şeridi";
+"Oyun kolu" = "Oyun kolu";
+"Kilit" = "Kilit";
+"Bulut" = "Bulut";
+"Arşiv kutusu" = "Arşiv kutusu";
+"Klasör görünümü" = "Klasör görünümü";
+"Simge" = "Simge";
+"Simge yok" = "Simge yok";
+"Emoji" = "Emoji";
+"Emoji yok" = "Emoji yok";
+"Başka emoji…" = "Başka emoji…";
+"Varsayılana dön" = "Varsayılana dön";
+"Klasör için emoji" = "Klasör için emoji";
+"Bir emoji yazın ya da macOS’un emoji penceresinden seçin." = "Bir emoji yazın ya da macOS’un emoji penceresinden seçin.";
+"Emoji Penceresi" = "Emoji Penceresi";
+"Klasör görünümleri" = "Klasör görünümleri";
+"Klasöre sağ tık ▸ Klasör görünümü ile verilen renk ve simgeler. Yalnızca MacExplorer’da görünür, klasörlere bir şey yazılmaz." = "Klasöre sağ tık ▸ Klasör görünümü ile verilen renk ve simgeler. Yalnızca MacExplorer’da görünür, klasörlere bir şey yazılmaz.";
+"Tümünü Sıfırla…" = "Tümünü Sıfırla…";
+"Tümünü Sıfırla" = "Tümünü Sıfırla";
+"Bütün klasörlerin rengi ve simgesi kaldırılsın mı?" = "Bütün klasörlerin rengi ve simgesi kaldırılsın mı?";
+
+/* Klasör boyutları */
+"Klasör boyutlarını göster" = "Klasör boyutlarını göster";
+"Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.";

@@ -51,7 +51,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AndroidDevices.start()   // USB'den bağlı Android telefonlar (adb kuruluysa)
         // Başka uygulamada kopyalama yapılınca kesilen öğelerin soluk görünümü kalksın.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { FileClipboard.notify() }
+            MainActor.assumeIsolated {
+                FileClipboard.notify()
+                FolderTracker.check()
+            }
         }
         // Oturum: kapanırken açık olan pencereler kaldığı gibi açılır (Ayarlar ▸ Genel'den kapatılabilir).
         launching = false

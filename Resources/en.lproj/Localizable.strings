@@ -683,3 +683,41 @@
 "Sütunu Sığacak Şekilde Boyutlandır" = "Size Column to Fit";
 "Tüm Sütunları Sığacak Şekilde Boyutlandır" = "Size All Columns to Fit";
 "Varsayılan Genişliklere Dön" = "Reset Column Widths";
+
+/* Klasör görünümü: renk, simge, emoji */
+"Yıldız" = "Star";
+"Kalp" = "Heart";
+"Bayrak" = "Flag";
+"Çekiç" = "Hammer";
+"Dişli" = "Gear";
+"Kod" = "Code";
+"Kitap" = "Book";
+"Çanta" = "Briefcase";
+"Ev" = "House";
+"Kişi" = "Person";
+"Fotoğraf makinesi" = "Camera";
+"Nota" = "Music note";
+"Film şeridi" = "Film";
+"Oyun kolu" = "Game controller";
+"Kilit" = "Lock";
+"Bulut" = "Cloud";
+"Arşiv kutusu" = "Archive box";
+"Klasör görünümü" = "Folder appearance";
+"Simge" = "Symbol";
+"Simge yok" = "No symbol";
+"Emoji" = "Emoji";
+"Emoji yok" = "No emoji";
+"Başka emoji…" = "Other emoji…";
+"Varsayılana dön" = "Restore default";
+"Klasör için emoji" = "Emoji for the folder";
+"Bir emoji yazın ya da macOS’un emoji penceresinden seçin." = "Type an emoji or choose one from the macOS emoji window.";
+"Emoji Penceresi" = "Emoji Window";
+"Klasör görünümleri" = "Folder appearances";
+"Klasöre sağ tık ▸ Klasör görünümü ile verilen renk ve simgeler. Yalnızca MacExplorer’da görünür, klasörlere bir şey yazılmaz." = "Colours and symbols set by right-clicking a folder ▸ Folder appearance. They are visible only in MacExplorer; nothing is written to the folders.";
+"Tümünü Sıfırla…" = "Reset All…";
+"Tümünü Sıfırla" = "Reset All";
+"Bütün klasörlerin rengi ve simgesi kaldırılsın mı?" = "Remove the colour and symbol of all folders?";
+
+/* Klasör boyutları */
+"Klasör boyutlarını göster" = "Show folder sizes";
+"Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "In Details view, the sizes of the folders on screen are calculated in the background; the list does not wait. Network drives, servers and phones are not calculated. Folders such as Desktop and Documents require Full Disk Access.";

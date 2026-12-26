@@ -13,15 +13,18 @@ enum BookmarkStore {
     }
 
     static func add(_ folders: [(url: URL, name: String)]) {
-        var list = list
-        for folder in folders { list.add(folder.url, name: folder.name) }
-        save(list)
+        update { list in folders.forEach { list.add($0.url, name: $0.name) } }
     }
 
     static func remove(_ bookmarks: [FolderBookmark]) {
-        var list = list
-        bookmarks.forEach { list.remove($0) }
-        save(list)
+        update { list in bookmarks.forEach { list.remove($0) } }
+    }
+
+    static func update(_ change: (inout BookmarkList) -> Void) {
+        let old = list
+        var next = old
+        change(&next)
+        if next != old { save(next) }
     }
 
     /// Sekme ve klasör menülerindeki komut: klasörlerin hepsi yer imindeyse kaldırır, değilse eksik olanları ekler.

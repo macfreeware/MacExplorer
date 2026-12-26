@@ -339,6 +339,7 @@ enum Thumbnails {
     }
 
     static func icon(for url: URL, size: CGFloat) -> NSImage {
+        if let styled = FolderIcons.icon(for: url, size: size) { return styled }
         if url.isRemote { return RemoteIcons.icon(for: url, size: size) }
         let cache = cache(for: size)
         let key = "icon|\(Int(size))|\(url.path)" as NSString

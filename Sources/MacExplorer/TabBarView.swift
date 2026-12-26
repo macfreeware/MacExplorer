@@ -54,7 +54,7 @@ final class TabBarView: NSView, NSDraggingSource {
 
     override var isFlipped: Bool { true }
 
-    func update(titles: [String], colors: [TabColor?], selected: Int) {
+    func update(titles: [String], colors: [TabColor?], icons: [NSImage?], selected: Int) {
         while tabViews.count > titles.count { tabViews.removeLast().removeFromSuperview() }
         while tabViews.count < titles.count {
             let v = TabItemView()
@@ -80,6 +80,7 @@ final class TabBarView: NSView, NSDraggingSource {
         for (i, v) in tabViews.enumerated() {
             v.title = titles[i]
             v.color = colors[i]
+            v.icon = icons[i]
             v.isSelected = i == selected
             v.paneActive = isActive
         }
@@ -182,6 +183,14 @@ final class TabItemView: NSView {
     var color: TabColor? {
         didSet { if oldValue != color { needsDisplay = true } }
     }
+    /// Klasöre verilen renk ya da simge (bkz. FolderIcons); sekmenin kendi renginden bağımsızdır, klasörle değişir.
+    var icon: NSImage? {
+        didSet {
+            guard oldValue !== icon else { return }
+            iconView.image = icon
+            needsLayout = true
+        }
+    }
     var isSelected = false {
         didSet { needsDisplay = true; updateCloseButton() }
     }
@@ -193,6 +202,7 @@ final class TabItemView: NSView {
     }
 
     private let label = NSTextField(labelWithString: "")
+    private let iconView = NSImageView()
     private let closeButton = NSButton()
 
     init() {
@@ -207,6 +217,7 @@ final class TabItemView: NSView {
         closeButton.toolTip = String(localized: "Sekmeyi kapat", bundle: .live)
         closeButton.target = self
         closeButton.action = #selector(closeClicked)
+        addSubview(iconView)
         addSubview(label)
         addSubview(closeButton)
         updateCloseButton()
@@ -220,7 +231,11 @@ final class TabItemView: NSView {
         super.layout()
         let b = bounds
         closeButton.frame = NSRect(x: b.width - 24, y: (b.height - 16) / 2, width: 16, height: 16)
-        label.frame = NSRect(x: 12, y: (b.height - 16) / 2, width: max(0, b.width - 40), height: 16)
+        // Çok dar sekmede yer ada kalır.
+        iconView.isHidden = icon == nil || b.width < 90
+        iconView.frame = NSRect(x: 10, y: (b.height - 16) / 2, width: 16, height: 16)
+        let x: CGFloat = iconView.isHidden ? 12 : 30
+        label.frame = NSRect(x: x, y: (b.height - 16) / 2, width: max(0, b.width - x - 28), height: 16)
     }
 
     override func draw(_ dirtyRect: NSRect) {

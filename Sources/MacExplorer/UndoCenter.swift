@@ -14,8 +14,17 @@ final class UndoCenter {
     }
 
     /// İşlemi geçmişe ekler; `name` menüde "Geri Al <ad>" olarak görünür.
+    /// Bütün taşıma, silme ve yeniden adlandırmalar (geri alınanlar da) buradan geçtiği için yer imleri ve klasör
+    /// görünümleri de burada izlenir.
     func register(_ ops: [FileUndoOp], name: String) {
         guard !ops.isEmpty else { return }
+        FolderTracker.moved(undoing: ops)
+        FolderSizes.changed(ops.flatMap { op -> [URL] in
+            switch op {
+            case let .move(from, to): return [from, to]
+            case let .trash(url): return [url]
+            }
+        })
         manager.registerUndo(withTarget: self) { target in
             MainActor.assumeIsolated { target.run(ops, name: name) }
         }

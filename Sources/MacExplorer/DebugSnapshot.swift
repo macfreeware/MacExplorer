@@ -34,6 +34,23 @@ enum DebugSnapshot {
         }
     }
 
+    private static var lastBeat = Date(), gap: TimeInterval = 0, beat: Timer?
+    /// Son çağrıdan beri arayüzün en uzun ne kadar yanıt vermediği; ilk çağrı ölçmeyi başlatır.
+    static func longestGap() -> String {
+        if beat == nil {
+            let timer = Timer(timeInterval: 0.005, repeats: true) { _ in
+                MainActor.assumeIsolated {
+                    gap = max(gap, Date().timeIntervalSince(lastBeat))
+                    lastBeat = Date()
+                }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            beat = timer
+        }
+        defer { gap = 0; lastBeat = Date() }
+        return String(format: "%.0f ms", max(gap, Date().timeIntervalSince(lastBeat)) * 1000)
+    }
+
     /// Menüyü girintili metin olarak yazar (menüler pencere görüntüsüne çizilmez).
     static func dump(_ menu: NSMenu, depth: Int = 0) {
         for item in menu.items {

@@ -176,6 +176,7 @@ enum IconCache {
     }()
 
     static func icon(for url: URL) -> NSImage {
+        if let styled = FolderIcons.icon(for: url, size: 16) { return styled }
         if url.isRemote { return RemoteIcons.icon(for: url, size: 16) }
         let key = url.path as NSString
         if let cached = cache.object(forKey: key) { return cached }

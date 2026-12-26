@@ -108,6 +108,7 @@ final class PreviewPaneController: NSViewController {
 
     private func update(selection: [FileItem], folder: URL, folderItemCount: Int) {
         let key = selection.map(\.url.locationKey).joined(separator: "|") + "#" + folder.locationKey + "#\(folderItemCount)"
+            + "#\((selection.map(\.url) + [folder]).prefix(2).compactMap(FolderStyles.style).hashValue)"   // renk ya da simge değişince yenilensin
         guard key != shownKey else { return }
         shownKey = key
         generation += 1
@@ -157,15 +158,15 @@ final class PreviewPaneController: NSViewController {
             let title = folder.isRemote ? (RemoteURL.path(of: folder) == "/" ? (RemoteURL.sourceName(folder) ?? folder.host ?? "/") : RemotePath.name(RemoteURL.path(of: folder)))
                 : FileManager.default.displayName(atPath: folder.path)
             titleLabel.stringValue = title
-            let image = folder.isRemote ? RemoteIcons.icon(for: URL(string: folder.absoluteString + "/") ?? folder, size: 128)
-                : NSWorkspace.shared.icon(forFile: folder.path)
+            let image = FolderIcons.icon(for: folder, size: 128) ?? (folder.isRemote ? RemoteIcons.icon(for: URL(string: folder.absoluteString + "/") ?? folder, size: 128)
+                : NSWorkspace.shared.icon(forFile: folder.path))
             showQuickLook(nil, icon: image)
             setRows([(String(localized: "İçerik", bundle: .live), String(localized: "\(folderItemCount) öğe", bundle: .live))])
         }
     }
 
     private func icon(for item: FileItem) -> NSImage {
-        item.url.isRemote ? RemoteIcons.icon(for: item.url, size: 128) : NSWorkspace.shared.icon(forFile: item.url.path)
+        FolderIcons.icon(for: item.url, size: 128) ?? (item.url.isRemote ? RemoteIcons.icon(for: item.url, size: 128) : NSWorkspace.shared.icon(forFile: item.url.path))
     }
 
     /// Resmin önizlemesi: önce simge, küçük resim hazır olunca o (en çok 1600 piksel, yönü düzeltilmiş).

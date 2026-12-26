@@ -34,7 +34,7 @@ final class PropertiesModel: ObservableObject {
                                          .contentAccessDateKey, .isDirectoryKey, .isUserImmutableKey, .isHiddenKey]
         let values = urls.map { try? $0.resourceValues(forKeys: keys) }
         let single = urls.count == 1
-        icon = single ? NSWorkspace.shared.icon(forFile: urls[0].path) : NSWorkspace.shared.icon(forFiles: urls.map(\.path)) ?? NSImage()
+        icon = single ? FolderIcons.icon(for: urls[0], size: 48) ?? NSWorkspace.shared.icon(forFile: urls[0].path) : NSWorkspace.shared.icon(forFiles: urls.map(\.path)) ?? NSImage()
         icon.size = NSSize(width: 48, height: 48)
 
         let folderCount = values.filter { $0?.isDirectory == true }.count
