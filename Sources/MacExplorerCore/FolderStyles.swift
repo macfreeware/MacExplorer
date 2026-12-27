@@ -63,6 +63,13 @@ public struct FolderStyleBook: Equatable, Sendable {
 
     public mutating func removeAll() { folders = [:] }
 
+    /// Permanently deleted items: their records go, with those of the folders inside them.
+    public mutating func remove(_ urls: [URL]) {
+        guard !folders.isEmpty else { return }
+        let keys = urls.map(FolderTracking.formerKey(for:))
+        folders = folders.filter { key, _ in !keys.contains { key == $0 || key.hasPrefix(FolderTracking.join($0, "")) } }
+    }
+
     /// Taşınan ya da adı değişen öğeler, yapıldıkları sırayla. Kayıt değiştiyse true.
     @discardableResult
     public mutating func move(_ moves: [(from: URL, to: URL)]) -> Bool {
@@ -70,7 +77,7 @@ public struct FolderStyleBook: Equatable, Sendable {
         var changed = false
         var parts = FolderTracking.parts(of: folders.keys)
         for (from, to) in moves where parts.contains(FolderTracking.name(of: from)) {
-            let oldKey = FolderTracking.key(for: from)
+            let oldKey = FolderTracking.formerKey(for: from)
             let moved = folders.values.compactMap { folder in folder.moved(from: oldKey, to: to).map { (folder.key, $0) } }
             guard !moved.isEmpty else { continue }
             var next = folders
@@ -88,7 +95,8 @@ public struct FolderStyleBook: Equatable, Sendable {
         var next = folders
         for (old, _) in checks where folders[old.key] == old { next[old.key] = nil }
         for (old, check) in checks where folders[old.key] == old {
-            if case .updated(let new) = check, next[new.key] == nil { next[new.key] = new }
+            // A folder found at a new path takes it over from a record left there by a folder that is gone.
+            if case .updated(let new) = check, next[new.key] == nil || new.key != old.key { next[new.key] = new }
         }
         folders = next
     }

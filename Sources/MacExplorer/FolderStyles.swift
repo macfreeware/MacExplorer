@@ -166,6 +166,13 @@ enum FolderTracker {
         })
     }
 
+    /// Permanently deleted items (Shift+Delete, servers, phones): their styles go with them, so a new folder made at the
+    /// same path starts plain. Bookmarks stay, as they do for a folder emptied from the Trash.
+    static func removed(_ urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        FolderStyles.update { $0.remove(urls) }
+    }
+
     private static var checking = false
 
     /// Finder'da ya da başka uygulamada taşınanları bulur: açılışta ve MacExplorer'a dönünce, arka planda.

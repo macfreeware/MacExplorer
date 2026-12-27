@@ -21,6 +21,8 @@ enum FolderSizes {
         var size: Int64?
         var measured: Date
         var modified: Date?
+        /// Last time a list asked for it: the least recently used sizes are dropped first (see `trim`).
+        var used = Date()
     }
 
     private struct Job {
@@ -43,6 +45,7 @@ enum FolderSizes {
     /// Bekleyen ve süren işler; aynı klasör aynı panel için bir kez istenir.
     private static var requested: Set<Key> = []
     private static let workers = 2
+    private static let maxEntries = 5000
     /// Saklanan boyut bundan eskiyse gösterilmeye devam eder ama arkada yeniden ölçülür (derindeki değişiklikler bildirilmez).
     private static let maxAge: TimeInterval = 120
 
@@ -53,12 +56,18 @@ enum FolderSizes {
             enqueue(path, item.modified, pane)
             return .measuring
         }
+        cache[path]?.used = Date()
         if entry.modified != item.modified || Date().timeIntervalSince(entry.measured) > maxAge { enqueue(path, item.modified, pane) }
         return entry.size.map(State.known) ?? .unavailable
     }
 
     /// Ölçülmüş boyut; ölçüm başlatmaz.
-    static func known(_ url: URL) -> Int64? { Preferences.folderSizes && !cache.isEmpty ? cache[url.path]?.size : nil }
+    static func known(_ url: URL) -> Int64? {
+        guard Preferences.folderSizes, !cache.isEmpty else { return nil }
+        let path = url.path
+        cache[path]?.used = Date()
+        return cache[path]?.size
+    }
 
     /// Panel başka klasöre geçti: bekleyenler silinir, süren ölçüm bırakılır.
     static func cancel(for pane: PaneViewController) {
@@ -119,12 +128,20 @@ enum FolderSizes {
         running.removeAll { $0.id == job.id }
         if !job.cancelled.withLock({ $0 }) {
             requested.remove(job.key)
-            if cache.count > 5000 { cache.removeAll() }
+            if cache.count > maxEntries { trim() }
             cache[job.path] = Entry(size: size, measured: Date(), modified: job.modified)
             NotificationCenter.default.post(name: didChange, object: job.path)
         }
         startNext()
         if let pane = job.pane, !(waiting + running).contains(where: { $0.pane === pane }) { pane.folderSizesSettled() }
+    }
+
+    /// Drops the least recently used quarter. Clearing everything would also lose the sizes a list sorted by size is
+    /// still using: they are measured again only when asked for.
+    private static func trim() {
+        let pending = Set((waiting + running).map(\.path))
+        let unused = cache.filter { !pending.contains($0.key) }.sorted { $0.value.used < $1.value.used }
+        for (path, _) in unused.prefix(cache.count - maxEntries * 3 / 4) { cache[path] = nil }
     }
 
     nonisolated private static func measure(_ url: URL, isCancelled: () -> Bool) -> Int64? {

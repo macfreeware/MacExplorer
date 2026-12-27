@@ -14,8 +14,8 @@ final class UndoCenter {
     }
 
     /// İşlemi geçmişe ekler; `name` menüde "Geri Al <ad>" olarak görünür.
-    /// Bütün taşıma, silme ve yeniden adlandırmalar (geri alınanlar da) buradan geçtiği için yer imleri ve klasör
-    /// görünümleri de burada izlenir.
+    /// Every move, move to the Trash and rename (undone ones too) passes through here, so bookmarks and folder styles
+    /// are tracked here as well. Permanent deletion cannot be undone and is tracked where it happens (`FolderTracker.removed`).
     func register(_ ops: [FileUndoOp], name: String) {
         guard !ops.isEmpty else { return }
         FolderTracker.moved(undoing: ops)

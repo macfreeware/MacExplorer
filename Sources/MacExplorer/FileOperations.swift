@@ -107,12 +107,20 @@ enum FileOperations {
             guard response == .alertFirstButtonReturn else { return }
             DispatchQueue.global(qos: .userInitiated).async {
                 var errors: [TransferError] = []
+                var removed: [URL] = []
                 for url in urls {
-                    do { try FileManager.default.removeItem(at: url) }
-                    catch { errors.append(TransferError(url: url, failure: .system(error.localizedDescription))) }
+                    do {
+                        try FileManager.default.removeItem(at: url)
+                        removed.append(url)
+                    } catch { errors.append(TransferError(url: url, failure: .system(error.localizedDescription))) }
                 }
                 DispatchQueue.main.async {
-                    MainActor.assumeIsolated { report(errors, window: window, message: String(localized: "Bazı öğeler silinemedi.", bundle: .live)) }
+                    MainActor.assumeIsolated {
+                        // Cannot be undone, so it does not pass through UndoCenter.register: tracked here.
+                        FolderTracker.removed(removed)
+                        FolderSizes.changed(removed)
+                        report(errors, window: window, message: String(localized: "Bazı öğeler silinemedi.", bundle: .live))
+                    }
                 }
             }
         }

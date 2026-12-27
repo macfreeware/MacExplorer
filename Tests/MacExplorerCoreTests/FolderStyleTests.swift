@@ -90,6 +90,75 @@ final class FolderStyleTests: XCTestCase {
         XCTAssertEqual(book.folders.count, 1)
     }
 
+    /// "docs" → "Docs": on a case-insensitive disk the old path still opens and leads to the new name.
+    func testCaseOnlyRenameIsFollowed() throws {
+        try XCTSkipIf(try root.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey]).volumeSupportsCaseSensitiveNames == true)
+        let lower = try folder("docs"), upper = root.appendingPathComponent("Docs")
+        var book = FolderStyleBook(), list = BookmarkList()
+        book.set(red, for: lower)
+        list.add(lower, name: "docs")
+        XCTAssertEqual(rename(lower.path, upper.path), 0)
+        XCTAssertTrue(book.move([(lower, upper)]))
+        XCTAssertEqual(book.style(for: upper), red)
+        XCTAssertTrue(list.move([(lower, upper)]))
+        XCTAssertEqual(list.items.map(\.name), ["Docs"])
+        XCTAssertNotNil(list.bookmark(for: upper))
+
+        // The same rename made by another app (Finder).
+        let other = try folder("notes"), otherUpper = root.appendingPathComponent("Notes")
+        book.set(FolderStyle(color: "blue"), for: other)
+        list.add(other, name: "notes")
+        XCTAssertEqual(rename(other.path, otherUpper.path), 0)
+        check(&book)
+        XCTAssertEqual(book.style(for: otherUpper)?.color, "blue")
+        list.apply(list.items.compactMap { item in item.check().map { (item, $0) } })
+        XCTAssertEqual(list.items.map(\.name), ["Docs", "Notes"])
+        XCTAssertNotNil(list.bookmark(for: otherUpper))
+    }
+
+    /// A folder in the Trash of a disk that is not mounted is not gone: the disk may come back.
+    func testTrashOnUnmountedDiskIsKept() {
+        let path = "/Volumes/Missing Disk \(UUID().uuidString)/.Trashes/501/X"
+        XCTAssertFalse(FolderTracking.isMissing(path))
+        XCTAssertTrue(FolderTracking.isMissing(root.appendingPathComponent("missing").path))
+        if let startup = try? FileManager.default.destinationOfSymbolicLink(atPath: "/Volumes/Macintosh HD"), startup == "/" {
+            XCTAssertTrue(FolderTracking.isMissing("/Volumes/Macintosh HD/missing-\(UUID().uuidString)"))
+        }
+        var book = FolderStyleBook()
+        book.set(red, for: URL(fileURLWithPath: path, isDirectory: true))
+        check(&book)
+        XCTAssertFalse(book.isEmpty)
+    }
+
+    /// A folder moved onto the path of a folder deleted outside MacExplorer takes the path over from the record left there.
+    func testMovedFolderWinsOverRecordLeftAtTarget() throws {
+        let a = try folder("x/A"), target = try folder("y/A")
+        var book = FolderStyleBook()
+        book.set(red, for: a)
+        book.set(FolderStyle(color: "blue"), for: target)
+        try fm.removeItem(at: target)
+        try fm.moveItem(at: a, to: target)
+        let checks = book.folders.values.compactMap { folder in folder.check().map { (folder, $0) } }
+        for order in [checks, checks.reversed()] {
+            var copy = book
+            copy.apply(order)
+            XCTAssertEqual(copy.style(for: target), red)
+            XCTAssertEqual(copy.folders.count, 1)
+        }
+    }
+
+    /// Permanent deletion: the records of the folder and of the folders inside it go; a new folder there starts plain.
+    func testRemoveForgetsFolderAndSubfolders() throws {
+        let a = try folder("A"), sub = try folder("A/Alt"), ab = try folder("AB")
+        var book = FolderStyleBook()
+        for url in [a, sub, ab] { book.set(red, for: url) }
+        try fm.removeItem(at: a)
+        book.remove([a])
+        XCTAssertEqual(book.folders.count, 1)
+        XCTAssertEqual(book.style(for: ab), red)
+        XCTAssertNil(book.style(for: try folder("A")))
+    }
+
     func testEmptiedTrashIsForgotten() throws {
         let trashed = try folder(".Trash/X")
         var book = FolderStyleBook()

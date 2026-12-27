@@ -67,7 +67,7 @@ public struct BookmarkList: Codable, Equatable, Sendable {
         let before = items
         var parts = FolderTracking.parts(of: items.map(\.key))
         for (from, to) in moves where parts.contains(FolderTracking.name(of: from)) && !FolderTracking.isInTrash(to.path) {
-            let oldKey = FolderTracking.key(for: from)
+            let oldKey = FolderTracking.formerKey(for: from)
             replace { $0.moved(from: oldKey, to: to) }
             parts = FolderTracking.parts(of: items.map(\.key))
         }

@@ -29,6 +29,16 @@ public enum FolderTracking {
         return join(canonicalPath(parent) ?? parent.path, item.lastPathComponent)
     }
 
+    /// Key of an item that is no longer at `url` (moved or deleted): only the parent is looked up on disk. After a
+    /// case-only rename ("docs" → "Docs") the old path still opens on a case-insensitive disk and gives the new name.
+    static func formerKey(for url: URL) -> String {
+        guard !url.isRemote else { return url.locationKey }
+        let item = URL(fileURLWithPath: url.standardizedFileURL.path)
+        guard item.path != "/" else { return "/" }
+        let parent = item.deletingLastPathComponent().resolvingSymlinksInPath()
+        return join(canonicalPath(parent) ?? parent.path, item.lastPathComponent)
+    }
+
     public static func address(for url: URL) -> String {
         guard url.isRemote else { return url.standardizedFileURL.path }
         var c = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -64,7 +74,18 @@ public enum FolderTracking {
     /// Kesin olarak yok mu: izin verilmeyen ya da takılı olmayan yer "yok" sayılmaz.
     static func isMissing(_ path: String) -> Bool {
         var info = stat()
-        return lstat(path, &info) != 0 && errno == ENOENT
+        return lstat(path, &info) != 0 && errno == ENOENT && isOnMountedDisk(path)
+    }
+
+    /// A path under /Volumes/<name> belongs to the disk mounted there. While that disk is not mounted its paths do not
+    /// exist either (or lead into a leftover empty folder), which says nothing about the item. The startup disk's entry
+    /// is a link to "/".
+    private static func isOnMountedDisk(_ path: String) -> Bool {
+        let parts = path.split(separator: "/")
+        guard parts.count > 1, parts[0] == "Volumes" else { return true }
+        var volumes = stat(), disk = stat()
+        guard stat("/Volumes", &volumes) == 0, lstat("/Volumes/" + parts[1], &disk) == 0 else { return false }
+        return disk.st_mode & S_IFMT == S_IFLNK || disk.st_dev != volumes.st_dev
     }
 }
 
@@ -100,7 +121,10 @@ extension TrackedFolder {
         var stale = false
         if let fileBookmark,
            let found = try? URL(resolvingBookmarkData: fileBookmark, options: [.withoutUI, .withoutMounting], relativeTo: nil, bookmarkDataIsStale: &stale) {
-            if FolderTracking.key(for: found) != key, FolderTracking.isMissing(address) { return .updated(relocated(to: found)) }
+            // After a case-only rename the old path still opens, but it leads to the new name.
+            if FolderTracking.key(for: found) != key, FolderTracking.isMissing(address) || FolderTracking.key(for: url) != key {
+                return .updated(relocated(to: found))
+            }
             if !stale { return nil }
         }
         // Kimliği olmayan (eski sürümden) ya da kimliği eskiyen kayıt: klasör yerindeyse yenilenir.

@@ -111,16 +111,19 @@ enum RemoteTransfers {
             guard await RemoteSessions.present(alert, window: window) == .alertFirstButtonReturn,
                   let connection = await RemoteSessions.connection(for: first, window: window) else { return }
             var errors: [String] = []
+            var removed: [URL] = []
             for url in urls {
                 let path = RemoteURL.path(of: url)
                 do {
                     try await connection.run { client in
                         if url.hasDirectoryPath { try await client.removeDirectory(path, recursive: true) } else { try await client.deleteFile(path) }
                     }
+                    removed.append(url)
                 } catch {
                     errors.append("“\(url.lastPathComponent)”: \(error.localizedDescription)")
                 }
             }
+            FolderTracker.removed(removed)
             completion()
             if !errors.isEmpty {
                 await RemoteSessions.showError(String(localized: "Bazı öğeler silinemedi.", bundle: .live), detail: errors.prefix(6).joined(separator: "\n"), window: window)
