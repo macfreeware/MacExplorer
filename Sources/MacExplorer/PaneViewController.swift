@@ -1382,6 +1382,7 @@ final class PaneViewController: NSViewController {
     private func apply(_ outcome: LoadOutcome, selecting: [URL]?) {
         switch outcome {
         case .items(let list):
+            FolderSizes.opened(tab.url)
             items = list
             errorMessage = nil
         case .failure(let message):
@@ -1477,13 +1478,27 @@ final class PaneViewController: NSViewController {
 
     private func sorted(_ items: [FileItem]) -> [FileItem] { tab.sort.sorted(items, folderSize: FolderSizes.known) }
 
-    private func sizeText(_ item: FileItem) -> String {
-        if let size = item.size { return sizeDisplay.string(size) }
-        switch FolderSizes.state(of: item, for: self) {
-        case .unavailable: return ""
-        case .measuring: return "…"
-        case .known(let size): return sizeDisplay.string(size)
+    private static var permissionText: String { String(localized: "İzin gerekli", bundle: .live) }
+
+    private func showSize(of item: FileItem, in cell: NSTableCellView) {
+        var text = "", tip: String?
+        if let size = item.size {
+            text = sizeDisplay.string(size)
+        } else {
+            switch FolderSizes.state(of: item, for: self) {
+            case .unavailable: break
+            case .measuring: text = "…"
+            case .known(let size): text = sizeDisplay.string(size)
+            case .needsPermission:
+                text = Self.permissionText
+                tip = FolderSize.access(to: item.url) == .onceOpened
+                    ? String(localized: "Boyutun hesaplanması için klasörü bir kez açın ya da Ayarlar ▸ Genel’den Tam Disk Erişimi verin.", bundle: .live)
+                    : String(localized: "İçindekilerin bir bölümü macOS’un gizlilik korumasında. Boyutun hesaplanması için Ayarlar ▸ Genel’den Tam Disk Erişimi verin.", bundle: .live)
+            }
         }
+        cell.textField?.stringValue = text
+        cell.textField?.textColor = tip == nil ? .secondaryLabelColor : .tertiaryLabelColor
+        cell.toolTip = tip
     }
 
     /// Boyuta göre sıralarken ekranda olmayan klasörlerin boyutu da gerekir.
@@ -1513,7 +1528,7 @@ final class PaneViewController: NSViewController {
         guard showsFolderSizes, tab.viewMode == .details, column >= 0 else { return }
         table.enumerateAvailableRowViews { rowView, row in
             guard self.shown.indices.contains(row), self.shown[row].hasContents, path == nil || self.shown[row].url.path == path else { return }
-            (rowView.view(atColumn: column) as? NSTableCellView)?.textField?.stringValue = self.sizeText(self.shown[row])
+            if let cell = rowView.view(atColumn: column) as? NSTableCellView { self.showSize(of: self.shown[row], in: cell) }
         }
     }
 
@@ -2099,7 +2114,7 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         case .kind:
             text = item.kind
         case .size:
-            text = sizeText(item)
+            text = ""   // bkz. showSize
         }
         cell.textField?.stringValue = text
         // Kesilen (yapıştırılmayı bekleyen) öğeler Windows'taki gibi soluk
@@ -2108,6 +2123,7 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         cell.textField?.textColor = column == .name
             ? (item.isHidden ? .secondaryLabelColor : .labelColor)
             : .secondaryLabelColor
+        if column == .size { showSize(of: item, in: cell) }
         return cell
     }
 
@@ -2189,7 +2205,9 @@ extension PaneViewController: NSTableViewDataSource, NSTableViewDelegate {
         case .name: texts += shown.map(\.displayName)
         case .modified: texts += shown.compactMap { $0.modified.map { Formatters.date.string(from: $0) } }
         case .kind: texts += shown.map(\.kind)
-        case .size: texts += shown.compactMap { ($0.size ?? FolderSizes.known($0.url)).map { sizeDisplay.string($0) } }
+        case .size:
+            texts += shown.compactMap { ($0.size ?? FolderSizes.known($0.url)).map { sizeDisplay.string($0) } }
+            if shown.contains(where: { FolderSizes.isRefused($0.url) }) { texts.append(Self.permissionText) }
         case nil: texts += shown.map(locationText)
         }
         let widest = texts.reduce(0) { max($0, ($1 as NSString).size(withAttributes: attributes).width) }

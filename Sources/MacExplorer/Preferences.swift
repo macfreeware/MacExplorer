@@ -80,6 +80,7 @@ enum Preferences {
         static let previewPaneWidth = "previewPaneWidth"
         static let sizeDisplay = "sizeDisplay"
         static let folderSizes = "folderSizes"
+        static let openedFolders = "openedFolders"
         static let androidConnection = "androidConnection"
         static let columnWidths = "columnWidths"
         static let selectIncludesFolders = "selectIncludesFolders"
@@ -141,7 +142,7 @@ enum Preferences {
     static let testableStore: UserDefaults = {
         guard ProcessInfo.processInfo.environment["MACEXPLORER_SNAPSHOT"] != nil,
               let store = UserDefaults(suiteName: "com.freeware2.macexplorer.debug") else { return .standard }
-        for key in [Key.columnWidths, Key.bookmarks, Key.collapsedSections] { store.removeObject(forKey: key) }
+        for key in [Key.columnWidths, Key.bookmarks, Key.collapsedSections, Key.openedFolders] { store.removeObject(forKey: key) }
         var seed: [String: Double] = [:]
         for pair in (ProcessInfo.processInfo.environment["MACEXPLORER_COLUMN_WIDTHS"] ?? "").split(separator: ",") {
             let parts = pair.split(separator: "=")
@@ -160,6 +161,12 @@ enum Preferences {
 
     /// Boyut sütununda klasörlerin de boyutu (bkz. FolderSizes); varsayılan kapalı.
     static var folderSizes: Bool { UserDefaults.standard.bool(forKey: Key.folderSizes) }
+
+    /// MacExplorer'da açılmış, yani macOS izni verilmiş Masaüstü, Belgeler ve İndirilenler (bkz. FolderSizes.opened).
+    static var openedFolders: Set<String> {
+        get { Set(testableStore.stringArray(forKey: Key.openedFolders) ?? []) }
+        set { testableStore.set(newValue.sorted(), forKey: Key.openedFolders) }
+    }
 
     static var sizeDisplay: SizeDisplay {
         SizeDisplay(rawValue: UserDefaults.standard.string(forKey: Key.sizeDisplay) ?? "") ?? .automatic

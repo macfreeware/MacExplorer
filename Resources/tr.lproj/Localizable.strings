@@ -731,4 +731,7 @@
 
 /* Klasör boyutları */
 "Klasör boyutlarını göster" = "Klasör boyutlarını göster";
-"Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.";
+"Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler ve İndirilenler bir kez açılınca hesaplanır; Kitaplık ve Fotoğraflar arşivi için Tam Disk Erişimi gerekir." = "Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler ve İndirilenler bir kez açılınca hesaplanır; Kitaplık ve Fotoğraflar arşivi için Tam Disk Erişimi gerekir.";
+"İzin gerekli" = "İzin gerekli";
+"Boyutun hesaplanması için klasörü bir kez açın ya da Ayarlar ▸ Genel’den Tam Disk Erişimi verin." = "Boyutun hesaplanması için klasörü bir kez açın ya da Ayarlar ▸ Genel’den Tam Disk Erişimi verin.";
+"İçindekilerin bir bölümü macOS’un gizlilik korumasında. Boyutun hesaplanması için Ayarlar ▸ Genel’den Tam Disk Erişimi verin." = "İçindekilerin bir bölümü macOS’un gizlilik korumasında. Boyutun hesaplanması için Ayarlar ▸ Genel’den Tam Disk Erişimi verin.";

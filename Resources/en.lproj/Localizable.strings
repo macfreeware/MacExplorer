@@ -720,4 +720,7 @@
 
 /* Klasör boyutları */
 "Klasör boyutlarını göster" = "Show folder sizes";
-"Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "In Details view, the sizes of the folders and apps on screen are calculated in the background; the list does not wait. Network drives, servers and phones are not calculated. Folders such as Desktop and Documents require Full Disk Access.";
+"Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler ve İndirilenler bir kez açılınca hesaplanır; Kitaplık ve Fotoğraflar arşivi için Tam Disk Erişimi gerekir." = "In Details view, the sizes of the folders and apps on screen are calculated in the background; the list does not wait. Network drives, servers and phones are not calculated. Desktop, Documents and Downloads are calculated once you have opened them; the Library folder and the Photos library require Full Disk Access.";
+"İzin gerekli" = "Permission needed";
+"Boyutun hesaplanması için klasörü bir kez açın ya da Ayarlar ▸ Genel’den Tam Disk Erişimi verin." = "To calculate the size, open the folder once or grant Full Disk Access in Settings ▸ General.";
+"İçindekilerin bir bölümü macOS’un gizlilik korumasında. Boyutun hesaplanması için Ayarlar ▸ Genel’den Tam Disk Erişimi verin." = "Some of the contents are protected by macOS privacy. To calculate the size, grant Full Disk Access in Settings ▸ General.";

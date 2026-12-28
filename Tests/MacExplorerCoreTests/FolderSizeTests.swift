@@ -13,7 +13,7 @@ final class FolderSizeTests: XCTestCase {
     override func tearDownWithError() throws { try fm.removeItem(at: root) }
 
     func testSumsNestedAndHiddenFiles() throws {
-        XCTAssertEqual(FolderSize.measure(root), 0)
+        XCTAssertEqual(FolderSize.measure(root)?.bytes, 0)
         var expected: Int64 = 0
         for i in 0..<1500 {   // çekirdeğin tek yanıtına sığmayan klasör
             try Data(count: i % 7).write(to: root.appendingPathComponent("a/dosya \(i)"))
@@ -23,21 +23,44 @@ final class FolderSizeTests: XCTestCase {
         expected += 1_000_000
         // Bağın hedefi sayılmaz.
         try fm.createSymbolicLink(at: root.appendingPathComponent("bağ"), withDestinationURL: root.appendingPathComponent("a"))
-        XCTAssertEqual(FolderSize.measure(root), expected)
+        XCTAssertEqual(FolderSize.measure(root), .init(bytes: expected))
         XCTAssertNil(FolderSize.measure(root.appendingPathComponent("bağ")))
         XCTAssertNil(FolderSize.measure(root.appendingPathComponent("yok")))
         XCTAssertNil(FolderSize.measure(root, isCancelled: { true }))
     }
 
-    func testSkipsFoldersThatWouldAskForPermission() {
+    func testAccessFollowsMacOSPrivacyRules() {
         let home = URL(fileURLWithPath: "/Users/ali")
-        for path in ["/", "/Users", "/Users/ali", "/Users/ali/Documents", "/Users/ali/Library/Mail",
-                     "/Users/ali/Pictures/Arşiv.photoslibrary"] {
-            XCTAssertTrue(FolderSize.needsPermission(URL(fileURLWithPath: path), home: home), path)
+        func access(_ path: String) -> FolderSize.Access { FolderSize.access(to: URL(fileURLWithPath: path), home: home) }
+        for path in ["/", "/Users", "/Users/ali", "/Users/ali/Library", "/Users/ali/Library/Mail", "/Users/ali/.Trash"] {
+            XCTAssertEqual(access(path), .fullDiskAccess, path)
         }
-        for path in ["/Users/ali/Projeler", "/Users/ali/Documents/Rapor", "/Applications", "/Users/alican"] {
-            XCTAssertFalse(FolderSize.needsPermission(URL(fileURLWithPath: path), home: home), path)
+        for path in ["/Users/ali/Desktop", "/Users/ali/Documents", "/Users/ali/Downloads"] { XCTAssertEqual(access(path), .onceOpened, path) }
+        for path in ["/Users/ali/Music", "/Users/ali/Movies", "/Users/ali/Pictures", "/Users/ali/Projeler", "/Users/ali/Documents/Rapor",
+                     "/Applications", "/Users/alican", "/Users/ali/Documents 2"] {
+            XCTAssertEqual(access(path), .free, path)
         }
+        func asking(_ path: String) -> String? { FolderSize.askingFolder(of: URL(fileURLWithPath: path), home: home) }
+        XCTAssertEqual(asking("/Users/ali/Documents"), "Documents")
+        XCTAssertEqual(asking("/Users/ali/Downloads/a/b"), "Downloads")
+        XCTAssertNil(asking("/Users/ali/Documents 2"))
+        XCTAssertNil(asking("/Users/ali"))
+    }
+
+    /// Fotoğraflar arşivine girilmezse toplam eksiktir ve öyle bildirilir; dosya izni olmayan klasör ise sessizce atlanır.
+    func testReportsRefusedPhotoLibrary() throws {
+        let library = root.appendingPathComponent("a/Arşiv.photoslibrary")
+        try fm.createDirectory(at: library, withIntermediateDirectories: true)
+        try Data(count: 300).write(to: library.appendingPathComponent("foto"))
+        try Data(count: 20).write(to: root.appendingPathComponent("a/not"))
+        XCTAssertEqual(FolderSize.measure(root), .init(bytes: 320))
+        XCTAssertEqual(FolderSize.measure(root, opensPhotos: { false }), .init(bytes: 20, isRefused: true))
+        XCTAssertEqual(FolderSize.measure(library, opensPhotos: { false }), .init(isRefused: true))
+        let closed = root.appendingPathComponent("a/Çok Uzun Adlı Klasör")
+        try fm.setAttributes([.posixPermissions: 0], ofItemAtPath: closed.path)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed.path) }
+        XCTAssertEqual(FolderSize.measure(root), .init(bytes: 320))
+        XCTAssertNil(FolderSize.measure(closed))
     }
 
     /// Uygulama bir pakettir: listede dosya gibi durur ama boyutu içindekilerin toplamıdır.
@@ -49,14 +72,14 @@ final class FolderSizeTests: XCTestCase {
         XCTAssertFalse(item.isDirectory)
         XCTAssertNil(item.size)
         XCTAssertTrue(item.hasContents)
-        XCTAssertEqual(FolderSize.measure(item.url), 1234)
+        XCTAssertEqual(FolderSize.measure(item.url)?.bytes, 1234)
         let file = root.appendingPathComponent("dosya"), link = root.appendingPathComponent("bağ")
         try Data(count: 5000).write(to: file)
         try fm.createSymbolicLink(at: link, withDestinationURL: item.url)
         XCTAssertFalse(FileItem(url: file).hasContents)
         XCTAssertFalse(FileItem(url: link).hasContents)
         // Boyuta göre sıralarken dosyaların arasında ölçülmüş boyutuyla yer alır.
-        let sorted = FileSort(column: .size, ascending: true).sorted([FileItem(url: file), item]) { FolderSize.measure($0) }
+        let sorted = FileSort(column: .size, ascending: true).sorted([FileItem(url: file), item]) { FolderSize.measure($0)?.bytes }
         XCTAssertEqual(sorted.map(\.name), ["Deneme.app", "dosya"])
     }
 
