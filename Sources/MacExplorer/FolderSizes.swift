@@ -2,7 +2,7 @@ import AppKit
 import os
 import MacExplorerCore
 
-/// Boyut sütununda klasör boyutları (Ayarlar ▸ Genel, varsayılan kapalı). macOS klasör boyutunu saklamaz, içindeki bütün
+/// Boyut sütununda klasörlerin ve paketlerin (uygulamalar …) boyutları (Ayarlar ▸ Genel, varsayılan kapalı). macOS klasör boyutunu saklamaz, içindeki bütün
 /// dosyalar sayılır; bu yüzden liste beklemez: yalnızca ekrandaki klasörler, düşük öncelikle, en çok ikisi birden ölçülür
 /// ve sonuç saklanır. Başka klasöre geçince süren ölçüm bırakılır.
 @MainActor
@@ -50,7 +50,7 @@ enum FolderSizes {
     private static let maxAge: TimeInterval = 120
 
     static func state(of item: FileItem, for pane: PaneViewController) -> State {
-        guard Preferences.folderSizes, item.isDirectory, !item.isSymbolicLink, !item.url.isRemote else { return .unavailable }
+        guard Preferences.folderSizes, item.hasContents, !item.url.isRemote else { return .unavailable }
         let path = item.url.path
         guard let entry = cache[path] else {
             enqueue(path, item.modified, pane)

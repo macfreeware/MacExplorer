@@ -720,4 +720,4 @@
 
 /* Klasör boyutları */
 "Klasör boyutlarını göster" = "Show folder sizes";
-"Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "In Details view, the sizes of the folders on screen are calculated in the background; the list does not wait. Network drives, servers and phones are not calculated. Folders such as Desktop and Documents require Full Disk Access.";
+"Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "In Details view, the sizes of the folders and apps on screen are calculated in the background; the list does not wait. Network drives, servers and phones are not calculated. Folders such as Desktop and Documents require Full Disk Access.";

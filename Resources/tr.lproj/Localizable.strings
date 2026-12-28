@@ -731,4 +731,4 @@
 
 /* Klasör boyutları */
 "Klasör boyutlarını göster" = "Klasör boyutlarını göster";
-"Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.";
+"Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir." = "Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.";

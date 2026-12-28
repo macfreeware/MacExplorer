@@ -68,6 +68,11 @@ public struct FileItem: Hashable, Sendable {
     }
 }
 
+extension FileItem {
+    /// Boyutu içindekilerin toplamı olan öğe: klasör ya da paket (uygulama, fotoğraf arşivi …). Bağlar sayılmaz.
+    public var hasContents: Bool { (isDirectory || isPackage) && !isSymbolicLink }
+}
+
 extension URL {
     /// Karşılaştırma ve gezinme geçmişi için tek biçim: mutlak, `.` / `..` çözülmüş dosya yolu.
     /// Uzak adreslerde yol temizlenir, adres uzak kalır.

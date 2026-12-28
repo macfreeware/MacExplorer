@@ -19,7 +19,7 @@ public struct FileSort: Equatable, Sendable {
     public func sorted(_ items: [FileItem], folderSize: (URL) -> Int64? = { _ in nil }) -> [FileItem] {
         var sizes: [URL: Int64] = [:]
         if column == .size {
-            for item in items where item.isDirectory { sizes[item.url] = folderSize(item.url) }
+            for item in items where item.hasContents { sizes[item.url] = folderSize(item.url) }
         }
         return sort(items) { $0.size ?? sizes[$0.url] ?? -1 }
     }

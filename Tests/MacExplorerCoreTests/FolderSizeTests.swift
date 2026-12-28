@@ -31,12 +31,33 @@ final class FolderSizeTests: XCTestCase {
 
     func testSkipsFoldersThatWouldAskForPermission() {
         let home = URL(fileURLWithPath: "/Users/ali")
-        for path in ["/", "/Users", "/Users/ali", "/Users/ali/Documents", "/Users/ali/Library/Mail"] {
+        for path in ["/", "/Users", "/Users/ali", "/Users/ali/Documents", "/Users/ali/Library/Mail",
+                     "/Users/ali/Pictures/Arşiv.photoslibrary"] {
             XCTAssertTrue(FolderSize.needsPermission(URL(fileURLWithPath: path), home: home), path)
         }
         for path in ["/Users/ali/Projeler", "/Users/ali/Documents/Rapor", "/Applications", "/Users/alican"] {
             XCTAssertFalse(FolderSize.needsPermission(URL(fileURLWithPath: path), home: home), path)
         }
+    }
+
+    /// Uygulama bir pakettir: listede dosya gibi durur ama boyutu içindekilerin toplamıdır.
+    func testPackagesHaveContents() throws {
+        let app = root.appendingPathComponent("Deneme.app/Contents")
+        try fm.createDirectory(at: app, withIntermediateDirectories: true)
+        try Data(count: 1234).write(to: app.appendingPathComponent("Info.plist"))
+        let item = FileItem(url: app.deletingLastPathComponent())
+        XCTAssertFalse(item.isDirectory)
+        XCTAssertNil(item.size)
+        XCTAssertTrue(item.hasContents)
+        XCTAssertEqual(FolderSize.measure(item.url), 1234)
+        let file = root.appendingPathComponent("dosya"), link = root.appendingPathComponent("bağ")
+        try Data(count: 5000).write(to: file)
+        try fm.createSymbolicLink(at: link, withDestinationURL: item.url)
+        XCTAssertFalse(FileItem(url: file).hasContents)
+        XCTAssertFalse(FileItem(url: link).hasContents)
+        // Boyuta göre sıralarken dosyaların arasında ölçülmüş boyutuyla yer alır.
+        let sorted = FileSort(column: .size, ascending: true).sorted([FileItem(url: file), item]) { FolderSize.measure($0) }
+        XCTAssertEqual(sorted.map(\.name), ["Deneme.app", "dosya"])
     }
 
     func testSortsFoldersBySize() {

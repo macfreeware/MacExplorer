@@ -1489,7 +1489,7 @@ final class PaneViewController: NSViewController {
     /// Boyuta göre sıralarken ekranda olmayan klasörlerin boyutu da gerekir.
     private func requestFolderSizesForSorting() {
         guard showsFolderSizes, tab.viewMode == .details, tab.sort.column == .size else { return }
-        for item in shown where item.isDirectory { _ = FolderSizes.state(of: item, for: self) }
+        for item in shown where item.hasContents { _ = FolderSizes.state(of: item, for: self) }
     }
 
     /// Sırası gelen klasör hâlâ gerekli mi: satırı ekranda (ya da hemen dışında) veya liste boyuta göre sıralı.
@@ -1512,7 +1512,7 @@ final class PaneViewController: NSViewController {
         let column = table.column(withIdentifier: .init(SortColumn.size.rawValue)), path = note.object as? String
         guard showsFolderSizes, tab.viewMode == .details, column >= 0 else { return }
         table.enumerateAvailableRowViews { rowView, row in
-            guard self.shown.indices.contains(row), self.shown[row].isDirectory, path == nil || self.shown[row].url.path == path else { return }
+            guard self.shown.indices.contains(row), self.shown[row].hasContents, path == nil || self.shown[row].url.path == path else { return }
             (rowView.view(atColumn: column) as? NSTableCellView)?.textField?.stringValue = self.sizeText(self.shown[row])
         }
     }

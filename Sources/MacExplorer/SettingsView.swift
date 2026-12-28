@@ -158,7 +158,7 @@ private struct GeneralSettings: View {
                     .fixedSize()
                 }
                 ToggleRow(symbol: "folder", color: .indigo, title: "Klasör boyutlarını göster",
-                          subtitle: "Ayrıntılar görünümünde ekrandaki klasörlerin boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.",
+                          subtitle: "Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler gibi klasörler için Tam Disk Erişimi gerekir.",
                           isOn: $folderSizes)
             }
             Section {

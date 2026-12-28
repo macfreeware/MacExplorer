@@ -70,6 +70,8 @@ public enum FolderSize {
     public static func needsPermission(_ url: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> Bool {
         let path = url.standardizedFileURL.path, home = home.standardizedFileURL.path
         if path == "/" || path == home || home.hasPrefix(path + "/") || path.hasPrefix(home + "/Library/") { return true }
+        // Fotoğraflar, Müzik ve TV arşivleri nerede olursa olsun izne bağlıdır.
+        if ["photoslibrary", "musiclibrary", "tvlibrary"].contains(url.pathExtension.lowercased()) { return true }
         return ["Desktop", "Documents", "Downloads", "Library", "Movies", "Music", "Pictures", ".Trash"].contains { path == home + "/" + $0 }
     }
 }
