@@ -38,9 +38,11 @@ extension PaneViewController {
         if items.count == 1, Archives.isBrowsable(items[0].url) {
             add(menu, String(localized: "İçine göz at", bundle: .live), #selector(menuBrowseArchive))
         }
-        if !folders.isEmpty {
+        if !folders.isEmpty || files.contains(where: { Archives.isBrowsable($0.url) }) {
             add(menu, String(localized: "Yeni sekmede aç", bundle: .live), #selector(menuOpenInNewTab))
             add(menu, String(localized: "Yeni pencerede aç", bundle: .live), #selector(menuOpenInNewWindow))
+        }
+        if !folders.isEmpty {
             menu.addItem(BookmarkStore.menuItem(for: folders.map { ($0.url, $0.displayName) }))
             menu.addItem(FolderStyles.menuItem(for: folders.map(\.url)))
         }
@@ -520,11 +522,20 @@ extension PaneViewController {
     }
 
     @objc private func menuOpenInNewTab() {
-        for folder in selectedItems.filter(\.isDirectory) { newTab(url: folder.url, activate: false) }
+        for url in enterableLocations(selectedItems) { newTab(url: url, activate: false) }
     }
 
     @objc private func menuOpenInNewWindow() {
-        for folder in selectedItems.filter(\.isDirectory) { (NSApp.delegate as? AppDelegate)?.newWindow(at: folder.url) }
+        for url in enterableLocations(selectedItems) { (NSApp.delegate as? AppDelegate)?.newWindow(at: url) }
+    }
+
+    /// Klasörler ve içine girilebilen arşivler; çok parçalı arşivin seçili parçaları tek konumdur.
+    private func enterableLocations(_ items: [FileItem]) -> [URL] {
+        var seen: Set<URL> = []
+        return items.compactMap { item in
+            let url = item.isDirectory ? item.url : Archives.isBrowsable(item.url) ? Archives.open(item.url) : nil
+            return url.flatMap { seen.insert($0).inserted ? $0 : nil }
+        }
     }
 
     @objc private func menuOpenWith(_ sender: NSMenuItem) {

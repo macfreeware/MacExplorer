@@ -50,7 +50,7 @@ Alt+P seçili öğenin büyük önizlemesini açar; türü, boyutu, tarihleri ve
 
 ### Klasör gibi arşivler, açık ve koyu görünüm
 
-ZIP dosyasına Gezgin'deki gibi çift tıklayarak girin, dosyaları F5 ile dışarı kopyalayın. Her biri açık ve koyu renkli 14 tema arasından seçim yapın.
+ZIP, RAR, 7Z ve TAR dosyalarına Gezgin'deki gibi çift tıklayarak girin, dosyaları F5 ile dışarı kopyalayın. Her biri açık ve koyu renkli 14 tema arasından seçim yapın.
 
 <p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="Koyu görünümde MacExplorer: sol panelde klasör gibi açılmış ZIP arşivi, sağ panelde başka bir klasör"></p>
 
@@ -110,7 +110,7 @@ Varsayılan olarak Windows klavye düzeni, isterseniz Mac düzeni. F1 tüm kısa
 - USB hata ayıklama açıksa ve Mac'te `adb` kuruluysa ADB kullanılır: daha hızlıdır, dosya tarihleri korunur (Ayarlar ▸ Genel ▸ Android telefon bağlantısı)
 
 **Arşivler ve disk görüntüleri**
-- ZIP, RAR, 7Z, TAR / TGZ / TBZ / TXZ, CAB, XAR, CPIO ve LHA içinde klasör gibi gezinme (salt okunur); F5, sürükle bırak ya da kopyala-yapıştır ile çıkarma
+- ZIP, RAR, 7Z, TAR / TGZ / TBZ / TXZ, CAB, XAR, CPIO ve LHA içinde klasör gibi gezinme (salt okunur; parolalı ve çok parçalı RAR için MacRAR gerekir); F5, sürükle bırak ya da kopyala-yapıştır ile çıkarma
 - ISO, DMG, IMG ve CDR bağlama; klasörden ISO (Windows, Linux ve Mac) ya da sıkıştırılmış DMG oluşturma
 - **[MacRAR](https://gitlab.com/freeware2/macrar)** kuruluysa sağ tık menüsünde MacRAR komutları
 

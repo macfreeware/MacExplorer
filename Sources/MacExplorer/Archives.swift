@@ -4,6 +4,7 @@ import MacExplorerCore
 
 /// Arşivin içinde klasör gibi gezinme (Windows'ta ZIP'e çift tıklamak gibi), salt okunur.
 /// Okuma macOS'un kendi `bsdtar` (libarchive) aracıyla: ZIP, RAR, 7Z, TAR (gz/bz2/xz/zst), CAB, XAR, CPIO, LHA.
+/// MacRAR kuruluysa RAR onun `unrar`'ıyla okunur (parolalı ve çok parçalı arşivler; bkz. RarArchive).
 /// Arşiv, uzak klasör altyapısına bir "sunucu" olarak bağlanır (`archive://arşiv-adı@kimlik/iç/yol`):
 /// gezinme, adres çubuğu, önizleme, sürükleyip dışarı bırakarak ve kopyala-yapıştırla çıkarma oradan gelir.
 /// Arşivi düzenlemek (ekleme, silme) MacRAR'ın işidir.
@@ -18,17 +19,26 @@ enum Archives {
         guard !url.isRemote else { return false }
         let name = url.lastPathComponent.lowercased()
         if browsable.contains(url.pathExtension.lowercased()) { return true }
+        if RarArchive.isOldVolume(name) { return RarArchive.firstVolume(of: url) != url }   // ad.r00: yanında ad.rar varsa
         return [".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst"].contains { name.hasSuffix($0) }
     }
 
-    /// Çift tıklayınca içine girilen türler (Windows'taki gibi ZIP); diğerleri varsayılan uygulamayla (MacRAR) açılır.
-    static func opensInPlace(_ url: URL) -> Bool { !url.isRemote && url.pathExtension.lowercased() == "zip" }
+    /// Çift tıklayınca içine girilenler: ZIP her zaman (Windows'taki gibi), diğerleri Ayarlar ▸ Genel'deki seçeneğe göre;
+    /// kapalıysa varsayılan uygulamayla açılırlar. JAR bir Java programı da olabilir: yalnızca "İçine göz at" ile.
+    static func opensInPlace(_ url: URL) -> Bool {
+        switch url.pathExtension.lowercased() {
+        case "zip": return !url.isRemote
+        case "jar": return false
+        default: return Preferences.opensArchives && isBrowsable(url)
+        }
+    }
 
     /// Açık arşivler: kimlik → arşiv dosyası.
     private static var files: [String: URL] = [:]
 
     /// Arşivin kök adresi; oturum ilk kez burada kurulur.
-    static func open(_ file: URL) -> URL? {
+    static func open(_ archive: URL) -> URL? {
+        let file = RarArchive.firstVolume(of: archive)   // çok parçalı RAR: hangi parça seçilirse seçilsin
         let id = identifier(for: file)
         files[id] = file
         let base = RemoteURL.make(scheme: scheme, user: file.lastPathComponent, host: id, port: nil, path: "/")
@@ -56,7 +66,7 @@ enum Archives {
     }
 }
 
-/// Arşivi okuyan "istemci": içindekiler bir kez listelenir (önbellekte), dosyalar tek tek `bsdtar -xO` ile çıkarılır.
+/// Arşivi okuyan "istemci": içindekiler bir kez listelenir (önbellekte), dosyalar tek tek `bsdtar -xO` ya da `unrar p` ile çıkarılır.
 final class ArchiveClient: RemoteClient, @unchecked Sendable {
     let file: URL
     let config: FTPConfig
@@ -125,15 +135,20 @@ final class ArchiveClient: RemoteClient, @unchecked Sendable {
         let output = try FileHandle(forWritingTo: localURL)
         defer { try? output.close() }
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
-        // Ad desen olarak eşleştirilir: * ? [ ] \ kaçışlanır. Parola her zaman verilir: verilmezse bsdtar
-        // terminalden sormaya çalışır ve sonsuza dek bekler.
-        process.arguments = ArchivePassword.arguments(for: file) + ["-xOf", file.path, ArchiveIndex.escape(entry.member)]
-        process.environment = ArchiveIndex.environment
+        let rar = RarTool.forReading(file)
+        var list: URL?
+        defer { if let list { try? FileManager.default.removeItem(at: list) } }
+        if let rar { list = try rar.prepare(process, toPrint: entry.member, of: file) } else {
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
+            // Ad desen olarak eşleştirilir: * ? [ ] \ kaçışlanır. Parola her zaman verilir: verilmezse bsdtar
+            // terminalden sormaya çalışır ve sonsuza dek bekler.
+            process.arguments = ArchivePassword.arguments(for: file) + ["-xOf", file.path, ArchiveIndex.escape(entry.member)]
+            process.environment = ArchiveIndex.environment
+            process.standardInput = FileHandle.nullDevice
+        }
         process.standardOutput = output
         let err = Pipe()
         process.standardError = err
-        process.standardInput = FileHandle.nullDevice
         try process.run()
         await withTaskCancellationHandler {
             await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
@@ -145,12 +160,26 @@ final class ArchiveClient: RemoteClient, @unchecked Sendable {
         if Task.isCancelled { try? FileManager.default.removeItem(at: localURL) }
         try Task.checkCancellation()
         let message = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-        guard process.terminationStatus == 0, !ArchivePassword.isPasswordError(message) else {
+        if rar != nil {
+            var error = RarTool.error(process.terminationStatus, encrypted: entry.isEncrypted)
+            // Adında * ya da ? olan dosya başkalarıyla da eşleşebilir: boyut tutmuyorsa yanlış içerik verilmez.
+            if error == nil, !entry.isLink, Self.size(of: localURL) != entry.size { error = ArchiveIndex.error("") }
+            if let error {
+                try? FileManager.default.removeItem(at: localURL)
+                throw error
+            }
+        } else if process.terminationStatus != 0 || ArchivePassword.isPasswordError(message) {
             try? FileManager.default.removeItem(at: localURL)   // yarım dosya kalmasın
+            if RarArchive.isRAR(file) { throw RarTool.unreadable }
             throw ArchivePassword.isPasswordError(message) ? ArchivePassword.Needed.password : ArchiveIndex.error(message)
         }
         progress(entry.size)
+        Quarantine.propagate(from: file, to: [localURL])
         if let date = entry.modified { try? FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: localURL.path) }
+    }
+
+    private static func size(of file: URL) -> Int64? {
+        (try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int64
     }
 
     // Salt okunur: düzenleme MacRAR ile.
@@ -174,6 +203,8 @@ struct ArchiveIndex: Sendable {
         let isDirectory: Bool
         let size: Int64
         let modified: Date?
+        var isLink = false
+        var isEncrypted = false
     }
 
     var entries: [String: Entry] = [:]
@@ -205,6 +236,10 @@ struct ArchiveIndex: Sendable {
     }
 
     static func load(_ file: URL) throws -> ArchiveIndex {
+        if let rar = RarTool.forReading(file) { return try rar.list(file) }
+        let isRAR = RarArchive.isRAR(file)
+        // bsdtar yalnızca verilen parçadakileri listeler ve bunu bildirmez: eksik liste göstermektense söylenir.
+        if isRAR, RarArchive.isMultiVolume(file) { throw RarTool.needed }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
         p.arguments = ArchivePassword.arguments(for: file) + ["-tvf", file.path]
@@ -224,16 +259,20 @@ struct ArchiveIndex: Sendable {
         let text = String(decoding: data, as: UTF8.self)
         let message = String(decoding: errorData, as: UTF8.self)
         if text.isEmpty && ArchivePassword.isPasswordError(message) { throw ArchivePassword.Needed.password }
+        if isRAR, text.isEmpty, message.lowercased().contains("encryption") { throw RarTool.needed }
         if p.terminationStatus != 0 && text.isEmpty { throw error(message) }
         return build(text)
     }
 
     static func build(_ listing: String) -> ArchiveIndex {
+        build(listing.split(whereSeparator: \.isNewline).compactMap { parse(String($0)) })
+    }
+
+    static func build(_ members: [(String, Entry)]) -> ArchiveIndex {
         var index = ArchiveIndex()
         var dirs: Set<String> = ["/"]
         var files: [(String, Entry)] = []
-        for line in listing.split(whereSeparator: \.isNewline) {
-            guard let (member, entry) = parse(String(line)) else { continue }
+        for (member, entry) in members {
             var path = member
             while path.hasPrefix("./") { path.removeFirst(2) }
             path = RemoteURL.clean(path.precomposedStringWithCanonicalMapping)
@@ -311,6 +350,7 @@ enum ArchiveExtractor {
             base = String(base.dropLast(suffix.count))
         }
         if base == file.lastPathComponent { base = file.deletingPathExtension().lastPathComponent }
+        base = base.replacingOccurrences(of: #"\.part[0-9]+$"#, with: "", options: [.regularExpression, .caseInsensitive])
         let target = FileNaming.uniqueName(for: folder.appendingPathComponent(base, isDirectory: true))
         do { try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true) } catch {
             return show(error.localizedDescription, window: window)
@@ -318,17 +358,26 @@ enum ArchiveExtractor {
         let panel = ProgressPanel(title: String(localized: "Ayıklanıyor", bundle: .live),
                                   message: String(localized: "“\(file.lastPathComponent)” → \(target.lastPathComponent)", bundle: .live))
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
-        process.arguments = ArchivePassword.arguments(for: file) + ["-xf", file.path, "-C", target.path]
-        process.environment = ArchiveIndex.environment
+        let rar = RarTool.forReading(file)
+        if let rar { rar.prepare(process, toExtract: file, into: target) } else {
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar")
+            process.arguments = ArchivePassword.arguments(for: file) + ["-xf", file.path, "-C", target.path]
+            process.environment = ArchiveIndex.environment
+            process.standardInput = FileHandle.nullDevice
+        }
         let err = Pipe()
         process.standardError = err
         process.standardOutput = FileHandle.nullDevice
-        process.standardInput = FileHandle.nullDevice
         panel.onCancel = { process.terminate() }
         process.terminationHandler = { p in
             let message = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             let status = p.terminationStatus, cancelled = p.terminationReason == .uncaughtSignal
+            Quarantine.propagate(from: file, to: [target])   // yarım kalanlar da
+            // Eski RAR'da yanlış parola da "bozuk" (3) diye biter: şifreli mi diye listeye bakılır.
+            let rarError = rar.flatMap { tool in
+                RarTool.error(status, encrypted: status == 3 && (try? tool.list(file))?.entries.values.contains(where: \.isEncrypted) == true)
+            }
+            let needsPassword = rar == nil ? ArchivePassword.isPasswordError(message) : rarError is ArchivePassword.Needed
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     panel.onCancel = nil   // panel ↔ süreç döngüsü kırılır
@@ -336,7 +385,7 @@ enum ArchiveExtractor {
                     if status == 0 {
                         UndoCenter.shared.register([.trash(target)], name: String(localized: "Tümünü Ayıkla", bundle: .live))
                         completion(target)
-                    } else if !cancelled, ArchivePassword.isPasswordError(message) {
+                    } else if !cancelled, needsPassword {
                         // Parola sorulur, yeniden denenir (boş kalan klasör silinir).
                         try? FileManager.default.removeItem(at: target)
                         Task {
@@ -345,7 +394,8 @@ enum ArchiveExtractor {
                             }
                         }
                     } else if !cancelled {
-                        show(ArchiveIndex.error(message).localizedDescription, window: window)
+                        let error = rarError ?? (RarArchive.isRAR(file) ? RarTool.unreadable : ArchiveIndex.error(message))
+                        show(error.localizedDescription, window: window)
                         completion(target)   // kısmen ayıklananlar görünsün
                     }
                 }
@@ -371,7 +421,9 @@ enum ArchivePassword {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var passwords: [String: String] = [:]
 
-    static func has(_ file: URL) -> Bool { lock.withLock { passwords[file.path] != nil } }
+    static func has(_ file: URL) -> Bool { known(file) != nil }
+
+    static func known(_ file: URL) -> String? { lock.withLock { passwords[file.path] } }
 
     /// Her bsdtar çağrısına: bilinen parola, yoksa geçersiz bir yer tutucu (terminalden sormasın diye).
     static func arguments(for file: URL) -> [String] {
@@ -402,7 +454,97 @@ enum ArchivePassword {
         alert.addButton(withTitle: String(localized: "Tamam", bundle: .live))
         alert.addButton(withTitle: String(localized: "İptal", bundle: .live))
         alert.window.initialFirstResponder = field
-        guard await RemoteSessions.present(alert, window: NSApp.keyWindow) == .alertFirstButtonReturn else { return nil }
+        // Öndeki gezgin penceresine bağlı sorulur: kopyalarken etkin pencere küçük ilerleme penceresidir, uygulama önde
+        // değilken ise yoktur (penceresiz uyarı bütün uygulamayı bekletir).
+        let window = NSApp.orderedWindows.first { $0.isVisible && $0.windowController is BrowserWindowController } ?? NSApp.keyWindow
+        guard await RemoteSessions.present(alert, window: window) == .alertFirstButtonReturn else { return nil }
         return field.stringValue
+    }
+}
+
+/// MacRAR'ın `unrar`'ı ile RAR okuma. Ayrıştırma ve parça adları `RarArchive`'dadır.
+struct RarTool: Sendable {
+    let executable: URL
+
+    /// Dosya RAR ise ve `unrar` varsa. Her seferinde aranır: MacRAR sonradan kurulmuş ya da kaldırılmış olabilir.
+    static func forReading(_ file: URL) -> RarTool? {
+        guard RarArchive.isRAR(file) else { return nil }
+        // Geliştirme denemesi: MacRAR kurulu değilmiş gibi.
+        if RemoteSessions.isDebugRun, ProcessInfo.processInfo.environment["MACEXPLORER_NO_UNRAR"] != nil { return nil }
+        let macRAR = NSWorkspace.shared.urlForApplication(withBundleIdentifier: MacRARBridge.bundleIdentifier)
+        return RarArchive.tool(macRAR: macRAR).map(RarTool.init)
+    }
+
+    static var needed: FTPError {
+        .local(String(localized: "Bu arşiv için MacRAR gerekli: parolalı ve çok parçalı RAR arşivleri MacRAR kurulu olunca açılır.", bundle: .live))
+    }
+
+    /// `unrar` yokken açılamayan dosya: bsdtar parolalı RAR için yalnızca "bozuk" der.
+    static var unreadable: FTPError {
+        .local(String(localized: "Dosya arşivden okunamadı. Arşiv parolalıysa MacRAR gerekli.", bundle: .live))
+    }
+
+    func list(_ file: URL) throws -> ArchiveIndex {
+        let p = Process()
+        // -v: bütün parçalar.
+        prepare(p, ["lt", "-v"], file)
+        let out = Pipe()
+        p.standardOutput = out
+        p.standardError = out
+        try p.run()
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        let listing = RarArchive.parse(String(decoding: data, as: UTF8.self))
+        if listing.items.isEmpty, listing.needsPassword { throw ArchivePassword.Needed.password }
+        if let volume = listing.missingVolume { throw Self.missing(volume) }
+        guard listing.isRecognized, p.terminationStatus == 0 || !listing.items.isEmpty else { throw ArchiveIndex.error("") }
+        return ArchiveIndex.build(listing.items.map {
+            ($0.name, ArchiveIndex.Entry(member: $0.name, isDirectory: $0.isDirectory, size: $0.size, modified: $0.modified,
+                                         isLink: $0.isLink, isEncrypted: $0.isEncrypted))
+        })
+    }
+
+    /// Dosyanın içeriğini standart çıktıya yazacak biçimde hazırlar. Dönen liste dosyası iş bitince silinir: ad komut
+    /// satırında verilemez, çünkü `Process` adları ayrıştırılmış Unicode'a çevirir ve `unrar` Türkçe adlı dosyayı bulamaz.
+    func prepare(_ process: Process, toPrint member: String, of file: URL) throws -> URL {
+        let list = FileManager.default.temporaryDirectory.appendingPathComponent("macexplorer-\(UUID().uuidString).lst")
+        try Data((RarArchive.listLine(member) + "\n").utf8).write(to: list)
+        prepare(process, ["p", "-inul", "-scfl"], file, ["@" + list.path])
+        return list
+    }
+
+    func prepare(_ process: Process, toExtract file: URL, into folder: URL) {
+        prepare(process, ["x", "-idq", "-o+"], file, [folder.path + "/"])
+    }
+
+    /// Parola komut satırında görünmesin diye standart girdiden verilir; yoksa `-p-` ile hiç sorulmaz.
+    private func prepare(_ process: Process, _ command: [String], _ file: URL, _ rest: [String] = []) {
+        let password = ArchivePassword.known(file)
+        process.executableURL = executable
+        process.arguments = command + [password == nil ? "-p-" : "-p", "--", file.path] + rest
+        process.environment = ArchiveIndex.environment
+        guard let password else { return process.standardInput = FileHandle.nullDevice }
+        let input = Pipe()
+        // Süreç başlamadan yazılır: boru tamponuna sığar ve okuyan uç açık olduğundan SIGPIPE gelmez.
+        input.fileHandleForWriting.write(Data((password + "\n").utf8))
+        try? input.fileHandleForWriting.close()
+        process.standardInput = input
+    }
+
+    /// `unrar`'ın çıkış kodu: 0 tamam, 3 sağlama hatası, 6 dosya/parça açılamadı, 11 parola yanlış.
+    /// Eski RAR biçiminde yanlış parola ancak sağlama hatasıyla anlaşılır.
+    static func error(_ status: Int32, encrypted: Bool) -> Error? {
+        switch status {
+        case 0: return nil
+        case 11: return ArchivePassword.Needed.password
+        case 3 where encrypted: return ArchivePassword.Needed.password
+        case 3: return FTPError.local(String(localized: "Arşivdeki dosya bozuk (sağlama hatası).", bundle: .live))
+        case 6: return FTPError.local(String(localized: "Arşiv ya da bir parçası açılamadı. Çok parçalı arşivin bütün parçaları aynı klasörde olmalı.", bundle: .live))
+        default: return ArchiveIndex.error("")
+        }
+    }
+
+    private static func missing(_ volume: String) -> FTPError {
+        .local(String(localized: "Arşivin “\(volume)” parçası bulunamadı. Bütün parçalar aynı klasörde olmalı.", bundle: .live))
     }
 }

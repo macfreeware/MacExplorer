@@ -81,6 +81,7 @@ enum Preferences {
         static let sizeDisplay = "sizeDisplay"
         static let folderSizes = "folderSizes"
         static let openedFolders = "openedFolders"
+        static let opensArchives = "opensArchives"
         static let androidConnection = "androidConnection"
         static let columnWidths = "columnWidths"
         static let selectIncludesFolders = "selectIncludesFolders"
@@ -161,6 +162,9 @@ enum Preferences {
 
     /// Boyut sütununda klasörlerin de boyutu (bkz. FolderSizes); varsayılan kapalı.
     static var folderSizes: Bool { UserDefaults.standard.bool(forKey: Key.folderSizes) }
+
+    /// RAR, 7Z, TAR … çift tıklayınca klasör gibi açılır (bkz. Archives.opensInPlace); varsayılan açık.
+    static var opensArchives: Bool { UserDefaults.standard.object(forKey: Key.opensArchives) as? Bool ?? true }
 
     /// MacExplorer'da açılmış, yani macOS izni verilmiş Masaüstü, Belgeler ve İndirilenler (bkz. FolderSizes.opened).
     static var openedFolders: Set<String> {

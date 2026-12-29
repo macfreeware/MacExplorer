@@ -246,7 +246,10 @@ enum RemoteTransfers {
                     update()
                     do {
                         if entry.isDirectory {
+                            let isNew = !FileManager.default.fileExists(atPath: entry.local.path)
                             try FileManager.default.createDirectory(at: entry.local, withIntermediateDirectories: true)
+                            // Dosyaları ArchiveClient işaretler; uygulama paketinde macOS klasörün kendisine de bakar.
+                            if isNew, let archive = Archives.file(for: source) { Quarantine.propagate(from: archive, to: [entry.local]) }
                         } else {
                             if FileManager.default.fileExists(atPath: entry.local.path), !overwrite {
                                 switch await resolve(entry.local.lastPathComponent) {

@@ -724,3 +724,10 @@
 "İzin gerekli" = "Permission needed";
 "Boyutun hesaplanması için klasörü bir kez açın ya da Ayarlar ▸ Genel’den Tam Disk Erişimi verin." = "To calculate the size, open the folder once or grant Full Disk Access in Settings ▸ General.";
 "İçindekilerin bir bölümü macOS’un gizlilik korumasında. Boyutun hesaplanması için Ayarlar ▸ Genel’den Tam Disk Erişimi verin." = "Some of the contents are protected by macOS privacy. To calculate the size, grant Full Disk Access in Settings ▸ General.";
+"Arşivleri MacExplorer içinde aç" = "Open archives inside MacExplorer";
+"RAR, 7Z, TAR ve diğer arşivlere çift tıklayınca klasör gibi içine girilir (salt okunur). Kapalıyken varsayılan uygulamayla açılırlar; ZIP her zaman burada açılır. Parolalı ve çok parçalı RAR için MacRAR kurulu olmalıdır." = "Double-click RAR, 7Z, TAR and other archives to go inside them like folders (read-only). When off, they open in their default app; ZIP always opens here. Password-protected and multi-part RAR archives need MacRAR to be installed.";
+"Bu arşiv için MacRAR gerekli: parolalı ve çok parçalı RAR arşivleri MacRAR kurulu olunca açılır." = "This archive needs MacRAR: password-protected and multi-part RAR archives open once MacRAR is installed.";
+"Dosya arşivden okunamadı. Arşiv parolalıysa MacRAR gerekli." = "The file could not be read from the archive. If the archive has a password, MacRAR is needed.";
+"Arşivdeki dosya bozuk (sağlama hatası)." = "The file in the archive is damaged (checksum error).";
+"Arşiv ya da bir parçası açılamadı. Çok parçalı arşivin bütün parçaları aynı klasörde olmalı." = "The archive or one of its parts could not be opened. All parts of a multi-part archive must be in the same folder.";
+"Arşivin “%@” parçası bulunamadı. Bütün parçalar aynı klasörde olmalı." = "Part “%@” of the archive was not found. All parts must be in the same folder.";

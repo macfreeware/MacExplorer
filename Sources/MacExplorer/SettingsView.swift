@@ -117,6 +117,7 @@ private struct GeneralSettings: View {
     @AppStorage(Preferences.Key.restoreSession) private var restoreSession = true
     @AppStorage(Preferences.Key.sizeDisplay) private var sizeDisplay: SizeDisplay = .automatic
     @AppStorage(Preferences.Key.folderSizes) private var folderSizes = false
+    @AppStorage(Preferences.Key.opensArchives) private var opensArchives = true
     @AppStorage(Preferences.Key.selectIncludesFolders) private var selectIncludesFolders = false
     @AppStorage(Preferences.Key.confirmTrash) private var confirmTrash = true
     @AppStorage(Preferences.Key.updateAutoCheck) private var updateAutoCheck = true
@@ -160,6 +161,9 @@ private struct GeneralSettings: View {
                 ToggleRow(symbol: "folder", color: .indigo, title: "Klasör boyutlarını göster",
                           subtitle: "Ayrıntılar görünümünde ekrandaki klasörlerin ve uygulamaların boyutu arka planda hesaplanır, liste beklemez. Ağ diskleri, sunucular ve telefonlar hesaplanmaz. Masaüstü, Belgeler ve İndirilenler bir kez açılınca hesaplanır; Kitaplık ve Fotoğraflar arşivi için Tam Disk Erişimi gerekir.",
                           isOn: $folderSizes)
+                ToggleRow(symbol: "archivebox", color: .brown, title: "Arşivleri MacExplorer içinde aç",
+                          subtitle: "RAR, 7Z, TAR ve diğer arşivlere çift tıklayınca klasör gibi içine girilir (salt okunur). Kapalıyken varsayılan uygulamayla açılırlar; ZIP her zaman burada açılır. Parolalı ve çok parçalı RAR için MacRAR kurulu olmalıdır.",
+                          isOn: $opensArchives)
             }
             Section {
                 SettingRow(symbol: "smartphone", color: .green, title: "Android telefon bağlantısı",

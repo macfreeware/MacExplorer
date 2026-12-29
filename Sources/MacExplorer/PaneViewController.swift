@@ -1179,7 +1179,7 @@ final class PaneViewController: NSViewController {
 
     var selectedURLs: [URL] { selectedItems.map(\.url) }
 
-    /// Enter / ⌘↓ / Aç: tek klasöre girer; birden çok klasör yeni sekmelerde açılır; dosyalar varsayılan uygulamayla açılır.
+    /// Enter / ⌘↓ / Aç: tek klasöre (ya da arşive) girer; birden çok klasör ve arşiv yeni sekmelerde açılır; dosyalar varsayılan uygulamayla açılır.
     func openSelection() {
         open(selectedItems)
     }
@@ -1202,6 +1202,7 @@ final class PaneViewController: NSViewController {
             if !files.isEmpty { RemoteTransfers.open(files, window: view.window) }
             return
         }
+        var archives: Set<URL> = []
         for item in list {
             var url = item.url
             var isDirectory = item.isDirectory
@@ -1215,7 +1216,10 @@ final class PaneViewController: NSViewController {
             if isDirectory {
                 if inNewTabs { newTab(url: url, activate: false) } else { navigate(to: url) }
             } else if Archives.opensInPlace(url) {
-                browseArchive(url)   // ZIP: Windows'taki gibi klasör gibi açılır
+                // Windows'taki ZIP gibi, klasör gibi açılır. Çok parçalı arşivin seçili parçaları tek sekmedir.
+                if !inNewTabs { browseArchive(url) } else if let root = Archives.open(url), archives.insert(root).inserted {
+                    newTab(url: root, activate: false)
+                }
             } else if DiskImage.isDiskImage(url) {
                 mountDiskImage(url)   // ISO / DMG: bağlanır ve burada açılır
             } else {

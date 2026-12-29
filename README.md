@@ -50,7 +50,7 @@ Alt+P opens a large preview of the selection, with its type, size, dates and, fo
 
 ### Archives like folders, light and dark
 
-Double-click a ZIP to go inside, like in Explorer, and copy files out with F5. Choose from 14 themes, each with light and dark colours.
+Double-click a ZIP, RAR, 7Z or TAR to go inside, like in Explorer, and copy files out with F5. Choose from 14 themes, each with light and dark colours.
 
 <p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="MacExplorer in dark mode: a ZIP archive open as a folder in the left pane, another folder in the right pane"></p>
 
@@ -110,7 +110,7 @@ Windows keyboard behaviour by default, Mac behaviour if you prefer it. F1 lists 
 - With USB debugging on and `adb` installed on the Mac, ADB is used: faster, keeps file dates (Settings ▸ General ▸ Android phone connection)
 
 **Archives and disk images**
-- Browse ZIP, RAR, 7Z, TAR / TGZ / TBZ / TXZ, CAB, XAR, CPIO and LHA like folders (read-only); extract with F5, drag and drop or copy-paste
+- Browse ZIP, RAR, 7Z, TAR / TGZ / TBZ / TXZ, CAB, XAR, CPIO and LHA like folders (read-only; password-protected and multi-part RAR need MacRAR); extract with F5, drag and drop or copy-paste
 - Mount ISO, DMG, IMG and CDR; create ISO (Windows, Linux and Mac) or compressed DMG from a folder
 - **[MacRAR](https://gitlab.com/freeware2/macrar)** menu in the right-click menu when MacRAR is installed
 
