@@ -70,14 +70,18 @@ Varsayılan olarak Windows klavye düzeni, isterseniz Mac düzeni. F1 tüm kısa
 
 **Pencere ve gezinme**
 - Hızlı erişim, diskler ve kayıtlı sunucularla kenar çubuğu; Geri / İleri / Yukarı / Yenile
+- Kenar çubuğunda **Yer imleri** (sekmeye ya da klasöre sağ tık ▸ Yer imlerine ekle); aynı diskte taşınan ya da adı değişen klasörü izler
 - Gezgin'deki gibi adımlı adres çubuğu; **›** alt klasörleri listeler, yol da yazabilirsiniz (⌘L / Ctrl+L / Alt+D)
 - Pencereler, sekmeler, klasörler ve görünümler bıraktığınız gibi geri gelir
 - Firefox'taki gibi taşınan sekmeler: sıralayın, diğer panele ya da başka pencereye sürükleyin, dışarı bırakıp yeni pencere açın
+- Sekme renkleri: sekmeye sağ tıklayıp yedi renkten birini seçin; renk, klasör değişince kalır ve yeniden açılışta geri gelir
 - Çift panel (F9); Tab paneller arasında geçer; Alt+F2 etkin panelde sürücü ya da sunucu seçer
 
 **Görünümler ve önizleme**
 - Çok büyük / Büyük / Orta / Küçük simgeler, Liste ve Ayrıntılar; resim, PDF ve videolarda küçük resim
 - Windows sütun adlarıyla Ayrıntılar, önce klasörler, doğal sıralama
+- İsteğe bağlı olarak Boyut sütununda klasör boyutları; arka planda hesaplanır, boyuta göre sıralanabilir (Ayarlar ▸ Genel ▸ Klasör boyutlarını göster); ağ diskleri, sunucular ve telefonlar hesaplanmaz
+- **Klasör görünümü:** klasöre sağ tıklayıp renk, simge ya da emoji verin; yalnızca MacExplorer'da görünür, klasörün içine bir şey yazılmaz
 - Önizleme bölmesi (Alt+P) ve Hızlı Bakış (F3 ya da ⌘Y)
 - Yazarak seçme, boş alandan sürükleyerek seçme
 
@@ -183,6 +187,10 @@ Evet. SFTP, FTP, FTPES ve FTPS panelde açılır; SMB, WebDAV, AFP ve NFS disk o
 ### Mac'ten Android telefondaki dosyalara erişebilir miyim?
 
 Evet. Telefonu USB ile takın ve telefondaki USB bildiriminden **Dosya aktarımı**nı seçin; telefon kenar çubuğunda görünür ve dosyaları iki yönlü kopyalayabilir, silebilir, yeniden adlandırabilirsiniz. Android File Transfer ya da başka bir uygulama gerekmez. Telefon görünüyor ama klasörler boşsa telefonda "Telefon verilerine erişime izin verilsin mi?" sorusunu onaylayın ve kilidini açın.
+
+### RAR, 7Z ve ZIP arşivlerini açabilir miyim?
+
+Evet. Arşive çift tıklayıp içinde klasör gibi gezinebilir, dosyaları dışarı kopyalayabilirsiniz. Arşivler MacExplorer'da salt okunurdur. Ücretsiz MacRAR kuruluysa parolalı ve çok parçalı RAR arşivleri de açılır.
 
 ### Parolalarım nerede saklanıyor?
 

@@ -70,14 +70,18 @@ Windows keyboard behaviour by default, Mac behaviour if you prefer it. F1 lists 
 
 **Window and navigation**
 - Sidebar with Quick access, disks and saved servers; Back / Forward / Up / Refresh
+- **Bookmarks** in the sidebar (right-click a tab or folder ▸ Add to bookmarks); they follow a folder that is moved or renamed on the same disk
 - Address bar with steps like Explorer; **›** lists subfolders, and you can type a path (⌘L / Ctrl+L / Alt+D)
 - Windows, tabs, folders and views come back as you left them
 - Tabs that move like in Firefox: reorder, drag to the other pane or to another window, or drop outside for a new window
+- Tab colours: right-click a tab and choose one of seven; the colour stays when you change folders and comes back after a restart
 - Dual pane (F9); Tab switches between panes; Alt+F2 picks a drive or server for the active pane
 
 **Views and preview**
 - Extra large / Large / Medium / Small icons, List and Details, with thumbnails of images, PDFs and videos
 - Details with Windows column names, folders first, natural sort
+- Optional folder sizes in the Size column, calculated in the background and sortable (Settings ▸ General ▸ Show folder sizes); not for network disks, servers or phones
+- **Folder appearance:** right-click a folder to give it a colour, an icon or an emoji; shown only in MacExplorer, nothing is written into the folder
 - Preview pane (Alt+P) and Quick Look (F3 or ⌘Y)
 - Type to select, rubber-band selection
 
@@ -183,6 +187,10 @@ Yes. SFTP, FTP, FTPES and FTPS open in the pane, and SMB, WebDAV, AFP and NFS ar
 ### Can I access files on an Android phone from a Mac?
 
 Yes. Connect the phone over USB and choose **File transfer** in the phone's USB notification; the phone appears in the sidebar and you can copy files both ways, delete and rename them. No Android File Transfer or other app is needed. If the phone shows up but its folders are empty, accept "Allow access to phone data?" on the phone and unlock it.
+
+### Can I open RAR, 7Z and ZIP archives?
+
+Yes. Double-click an archive to browse it like a folder and copy files out of it. Archives are read-only in MacExplorer. Password-protected and multi-part RAR archives open too when the free MacRAR is installed.
 
 ### Where are my passwords stored?
 
