@@ -56,7 +56,7 @@ Alt+P seçili öğenin büyük önizlemesini açar; türü, boyutu, tarihleri ve
 
 ### Klasör gibi arşivler, açık ve koyu görünüm
 
-ZIP, RAR, 7Z ve TAR dosyalarına Gezgin'deki gibi çift tıklayarak girin, dosyaları F5 ile dışarı kopyalayın. Her biri açık ve koyu renkli 14 tema arasından seçim yapın.
+ZIP, RAR, 7Z ve TAR dosyalarına Gezgin'deki gibi çift tıklayarak girin, dosyaları F5 ile dışarı kopyalayın. Her biri açık ve koyu renkli 19 tema arasından seçim yapın.
 
 <p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="Koyu görünümde MacExplorer: sol panelde klasör gibi açılmış 7Z arşivi, sağ panelde renkli klasörler"></p>
 
@@ -132,7 +132,7 @@ Varsayılan olarak Windows klavye düzeni, isterseniz Mac düzeni. F1 tüm kısa
 **Klavye ve görünüm**
 - Varsayılan olarak Windows klavye davranışı (Enter açar, Backspace yukarı çıkar, Delete, F2, Ctrl kısayolları); Mac davranışı seçilebilir
 - Home, End, Page Up ve Page Down seçimi taşır; işlev tuşu çubuğu, Touch Bar'da da
-- 14 tema; Sistem, Açık ya da Koyu görünüm; Türkçe ve İngilizce arayüz
+- 19 tema; Sistem, Açık ya da Koyu görünüm; Türkçe ve İngilizce arayüz
 - SHA-256, uygulama kimliği ve imza denetimiyle GitLab'dan kendi kendini güncelleme
 
 ## İndirme ve kurulum

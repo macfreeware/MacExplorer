@@ -56,7 +56,7 @@ Alt+P opens a large preview of the selection, with its type, size, dates and, fo
 
 ### Archives like folders, light and dark
 
-Double-click a ZIP, RAR, 7Z or TAR to go inside, like in Explorer, and copy files out with F5. Choose from 14 themes, each with light and dark colours.
+Double-click a ZIP, RAR, 7Z or TAR to go inside, like in Explorer, and copy files out with F5. Choose from 19 themes, each with light and dark colours.
 
 <p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="MacExplorer in dark mode: a 7Z archive open as a folder in the left pane, coloured folders in the right pane"></p>
 
@@ -132,7 +132,7 @@ Windows keyboard behaviour by default, Mac behaviour if you prefer it. F1 lists 
 **Keyboard and appearance**
 - Windows keyboard behaviour by default (Enter opens, Backspace goes up, Delete, F2, Ctrl shortcuts); Mac behaviour optional
 - Home, End, Page Up and Page Down move the selection; function key bar, also on the Touch Bar
-- 14 themes; System, Light or Dark appearance; English and Turkish interface
+- 19 themes; System, Light or Dark appearance; English and Turkish interface
 - Self-update from GitLab with SHA-256, app id and signature checks
 
 ## Download and install
