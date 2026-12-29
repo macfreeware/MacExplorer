@@ -36,11 +36,17 @@
 
 ## Ekran görüntüleri
 
-### ⭐ Sekmeler ve çift panel
+### ⭐ Sekmeler, yer imleri ve çift panel
 
-Her panelin kendi sekmeleri vardır; her sekme kendi klasörünü ve görünümünü korur. Solda ayrıntılar, sağda büyük küçük resimler. Adres çubuğu, Windows sütun adları ve alttaki işlev tuşu çubuğu Windows'tan gelenlere tanıdık gelecek.
+Her panelin kendi sekmeleri vardır; her sekme kendi klasörünü ve görünümünü korur. Sekmelere renk verebilir, sık kullandığınız klasörleri kenar çubuğuna yer imi olarak ekleyebilirsiniz. Solda klasör boyutlarıyla ayrıntılar, sağda büyük küçük resimler. Adres çubuğu, Windows sütun adları ve alttaki işlev tuşu çubuğu Windows'tan gelenlere tanıdık gelecek.
 
-<p align="center"><img src="docs/screenshots/main-window.png" alt="MacExplorer ana penceresi: kenar çubuğu, sekmeli iki panel, solda ayrıntılar görünümü, sağda fotoğraf küçük resimleri, altta işlev tuşu çubuğu"></p>
+<p align="center"><img src="docs/screenshots/main-window.png" alt="MacExplorer ana penceresi: kenar çubuğunda yer imleri, renkli sekmeli iki panel, solda renkli klasörlerle ayrıntılar görünümü, sağda fotoğraf küçük resimleri, altta işlev tuşu çubuğu"></p>
+
+### Klasör renkleri, simgeleri ve emojiler
+
+Bir klasöre sağ tıklayıp **Klasör görünümü** ile yedi renkten birini ve bir simge ya da emoji verin. Listede, sekmelerde, adres çubuğunda ve yer imlerinde görünür; klasörün içine hiçbir şey yazılmaz.
+
+<p align="center"><img src="docs/screenshots/folder-appearance.png" alt="Simgeli ve emojili farklı renklerde klasörler; renkleri ve emojileriyle açık Klasör görünümü menüsü"></p>
 
 ### Önizleme bölmesi
 
@@ -52,14 +58,14 @@ Alt+P seçili öğenin büyük önizlemesini açar; türü, boyutu, tarihleri ve
 
 ZIP, RAR, 7Z ve TAR dosyalarına Gezgin'deki gibi çift tıklayarak girin, dosyaları F5 ile dışarı kopyalayın. Her biri açık ve koyu renkli 14 tema arasından seçim yapın.
 
-<p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="Koyu görünümde MacExplorer: sol panelde klasör gibi açılmış ZIP arşivi, sağ panelde başka bir klasör"></p>
+<p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="Koyu görünümde MacExplorer: sol panelde klasör gibi açılmış 7Z arşivi, sağ panelde renkli klasörler"></p>
 
 ### Ayarlar ve klavye kısayolları
 
 Varsayılan olarak Windows klavye düzeni, isterseniz Mac düzeni. F1 tüm kısayolları listeler.
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" width="420" alt="Ayarlar, Genel sekmesi: dil, gizli öğeler, son pencereleri geri yükleme, boyut gösterimi, güncellemeler, Tam Disk Erişimi">
+  <img src="docs/screenshots/settings.png" width="420" alt="Ayarlar, Genel sekmesi: dil, gizli öğeler, son pencereleri geri yükleme, klasör boyutları, arşivler, Android telefonlar, güncellemeler, Tam Disk Erişimi">
   &nbsp;
   <img src="docs/screenshots/shortcuts.png" width="420" alt="Windows ve Mac düzenli Klavye Kısayolları penceresi">
 </p>

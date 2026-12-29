@@ -36,11 +36,17 @@
 
 ## Screenshots
 
-### ⭐ Tabs and dual pane
+### ⭐ Tabs, bookmarks and dual pane
 
-Every pane has its own tabs, and each tab keeps its own folder and view. Details on the left, large thumbnails on the right. The address bar, the Windows column names and the function key bar at the bottom will feel familiar if you come from Windows.
+Every pane has its own tabs, and each tab keeps its own folder and view. Tabs can have colours, and the folders you use most sit in the sidebar as bookmarks. Details with folder sizes on the left, large thumbnails on the right. The address bar, the Windows column names and the function key bar at the bottom will feel familiar if you come from Windows.
 
-<p align="center"><img src="docs/screenshots/main-window.png" alt="MacExplorer main window: sidebar, two panes with tabs, details view on the left, photo thumbnails on the right, function key bar at the bottom"></p>
+<p align="center"><img src="docs/screenshots/main-window.png" alt="MacExplorer main window: bookmarks in the sidebar, two panes with coloured tabs, details view with coloured folders on the left, photo thumbnails on the right, function key bar at the bottom"></p>
+
+### Folder colours, icons and emoji
+
+Right-click a folder ▸ **Folder appearance** to give it one of seven colours and a symbol or an emoji. It shows in the list, on tabs, in the address bar and in bookmarks; nothing is written into the folder.
+
+<p align="center"><img src="docs/screenshots/folder-appearance.png" alt="Folders in different colours with symbols and emoji, and the Folder appearance menu open with its colours and emoji"></p>
 
 ### Preview pane
 
@@ -52,14 +58,14 @@ Alt+P opens a large preview of the selection, with its type, size, dates and, fo
 
 Double-click a ZIP, RAR, 7Z or TAR to go inside, like in Explorer, and copy files out with F5. Choose from 14 themes, each with light and dark colours.
 
-<p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="MacExplorer in dark mode: a ZIP archive open as a folder in the left pane, another folder in the right pane"></p>
+<p align="center"><img src="docs/screenshots/archive-dark.png" width="900" alt="MacExplorer in dark mode: a 7Z archive open as a folder in the left pane, coloured folders in the right pane"></p>
 
 ### Settings and keyboard shortcuts
 
 Windows keyboard behaviour by default, Mac behaviour if you prefer it. F1 lists every shortcut.
 
 <p align="center">
-  <img src="docs/screenshots/settings.png" width="420" alt="Settings, General tab: language, hidden items, restore last windows, size display, updates, Full Disk Access">
+  <img src="docs/screenshots/settings.png" width="420" alt="Settings, General tab: language, hidden items, restore last windows, folder sizes, archives, Android phones, updates, Full Disk Access">
   &nbsp;
   <img src="docs/screenshots/shortcuts.png" width="420" alt="Keyboard Shortcuts window with Windows and Mac layouts">
 </p>
