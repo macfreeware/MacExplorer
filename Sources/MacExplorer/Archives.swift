@@ -147,19 +147,9 @@ final class ArchiveClient: RemoteClient, @unchecked Sendable {
             process.standardInput = FileHandle.nullDevice
         }
         process.standardOutput = output
-        let err = Pipe()
-        process.standardError = err
-        try process.run()
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-                DispatchQueue.global().async { process.waitUntilExit(); cont.resume() }
-            }
-        } onCancel: {
-            process.terminate()
-        }
+        let message = String(decoding: try await process.runToEnd(), as: UTF8.self)
         if Task.isCancelled { try? FileManager.default.removeItem(at: localURL) }
         try Task.checkCancellation()
-        let message = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         if rar != nil {
             var error = RarTool.error(process.terminationStatus, encrypted: entry.isEncrypted)
             // Adında * ya da ? olan dosya başkalarıyla da eşleşebilir: boyut tutmuyorsa yanlış içerik verilmez.
