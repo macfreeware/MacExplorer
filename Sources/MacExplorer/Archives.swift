@@ -147,7 +147,10 @@ final class ArchiveClient: RemoteClient, @unchecked Sendable {
             process.standardInput = FileHandle.nullDevice
         }
         process.standardOutput = output
-        let message = String(decoding: try await process.runToEnd(), as: UTF8.self)
+        // Büyük dosyada çubuk sürekli ilerlesin: o ana kadar yazılan miktar bildirilir.
+        let message = String(decoding: try await process.runToEnd {
+            if let written = Self.size(of: localURL), written > 0 { progress(min(written, entry.size)) }
+        }, as: UTF8.self)
         if Task.isCancelled { try? FileManager.default.removeItem(at: localURL) }
         try Task.checkCancellation()
         if rar != nil {

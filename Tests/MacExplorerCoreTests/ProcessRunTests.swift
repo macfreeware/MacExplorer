@@ -40,6 +40,28 @@ final class ProcessRunTests: XCTestCase {
         XCTAssertEqual(message.count, 300_000)
     }
 
+    /// Uzun süren çıkarmada yazılan miktar iş sürerken görülür ve bittikten sonra bildirim gelmez.
+    func testPollingSeesTheFileGrow() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("macexplorer-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: file) }
+        final class Sizes: @unchecked Sendable {
+            private let lock = NSLock()
+            private var values: [Int] = []
+            func add(_ v: Int) { lock.withLock { values.append(v) } }
+            var all: [Int] { lock.withLock { values } }
+        }
+        let sizes = Sizes()
+        let p = shell("for i in 1 2 3 4 5; do head -c 1000 /dev/zero >> '\(file.path)'; sleep 0.1; done")
+        _ = try await p.runToEnd(polling: .milliseconds(20)) {
+            sizes.add(((try? FileManager.default.attributesOfItem(atPath: file.path))?[.size] as? Int) ?? 0)
+        }
+        let seen = sizes.all
+        XCTAssertTrue(seen.contains { $0 > 0 && $0 < 5000 })
+        XCTAssertEqual(seen, seen.sorted())
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(sizes.all.count, seen.count)
+    }
+
     func testMissingToolThrows() async {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/yok/boyle/arac")
